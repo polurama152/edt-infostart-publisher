@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature
+      id="ru.rsv.edt.infostart.publisher.junit.feature"
+      label="Infostart Publisher — интеграция с edt-test-runner"
+      version="1.0.0.qualifier"
+      provider-name="RSV">
+
+   <description>
+      Интеграционный fragment ru.rsv.edt.infostart.publisher.junit для edt-test-runner
+      (ru.biatech.edt.junit 25.x): слушает завершение YAxUnit-сессий и сохраняет результат
+      для YAxUnit-гейта публикации. Устанавливается отдельно от ядра и требует установленный
+      edt-test-runner. Без него ядро работает, а гейт закрыт.
+   </description>
+
+   <copyright>
+      Copyright (c) 2026 RSV. Licensed under EPL-2.0.
+   </copyright>
+
+   <license url="https://www.eclipse.org/legal/epl-2.0/">
+      Eclipse Public License 2.0 (EPL-2.0). Полный текст — в LICENSE.txt рядом с feature.xml.
+      Интеграционный fragment использует edt-test-runner (Apache License 2.0); см. NOTICE.txt.
+   </license>
+
+   <requires>
+      <import plugin="ru.biatech.edt.junit" version="25.1.0" match="compatible"/>
+   </requires>
+
+   <plugin
+         id="ru.rsv.edt.infostart.publisher.junit"
+         download-size="0"
+         install-size="0"
+         version="0.0.0"
+         unpack="false"/>
+
+</feature>

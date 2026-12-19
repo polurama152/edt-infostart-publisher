@@ -1,0 +1,27 @@
+Infostart Publisher
+Copyright (c) 2026 RSV
+
+This product is licensed under the Eclipse Public License 2.0 (EPL-2.0).
+The full license text is available in LICENSE (and in every shipped bundle/feature as LICENSE.txt).
+
+Third-party components used by the plugin (not bundled by this repository unless explicitly noted):
+
+1. Eclipse Platform / Equinox / JFace / SWT / Equinox Security
+   License: Eclipse Public License 2.0 (EPL-2.0)
+   Source: https://www.eclipse.org/
+
+2. Gson (com.google.gson)
+   License: Apache License 2.0
+   Source: https://github.com/google/gson
+   Provided by the target 1C:EDT platform; not redistributed by this repository.
+
+3. edt-test-runner (ru.biatech.edt.junit), version 25.1.0
+   License: Apache License 2.0 (see licenses/Apache-2.0.txt, licenses/edt-test-runner-LICENSE.txt)
+   Source: https://github.com/bia-technologies/edt-test-runner
+   The integration fragment ru.rsv.edt.infostart.publisher.junit extends the
+   extension point ru.biatech.edt.junit.testRunListeners.
+   The official, unmodified p2 repository of release 25.01 is vendored for
+   reproducible builds in releng/test-runner-repository/ (Apache 2.0).
+
+The plugin does not modify or redistribute the 1C:EDT application, 1C:Enterprise
+configuration extensions, infobases or Synchrozon sources.

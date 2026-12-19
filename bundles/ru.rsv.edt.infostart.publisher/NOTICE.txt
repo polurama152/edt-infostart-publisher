@@ -1,0 +1,14 @@
+Infostart Publisher — NOTICE
+
+Copyright (c) 2026 RSV. Licensed under EPL-2.0 (see LICENSE.txt).
+
+Third-party components used at runtime (provided by the 1C:EDT platform):
+- Eclipse Platform, Equinox Security — EPL-2.0 (https://www.eclipse.org/)
+- Gson — Apache License 2.0 (https://github.com/google/gson)
+- edt-test-runner 25.1.0 (ru.biatech.edt.junit, Apache License 2.0) —
+  https://github.com/bia-technologies/edt-test-runner — is used through the
+  optional integration fragment ru.rsv.edt.infostart.publisher.junit
+  (extension point ru.biatech.edt.junit.testRunListeners).
+  Its license text is in licenses/Apache-2.0.txt of the source repository.
+
+См. полный NOTICE в корне репозитория (NOTICE) и текст лицензии (LICENSE.txt).

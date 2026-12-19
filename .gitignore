@@ -1,0 +1,22 @@
+# Maven / Tycho build output
+target/
+bin/
+*.class
+
+# Local tooling and caches (not part of the plugin sources)
+.tools/
+.mvn/
+.mvn-repository/
+.metadata/
+.workspace/
+
+# IDE
+.idea/
+*.iml
+
+# Local EDT test workspaces and logs
+.edt-test-workspace/
+*.log
+
+# Локальный тестовый файл, не относящийся к плагину
+/dist/111.cfe

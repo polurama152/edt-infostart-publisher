@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<site>
+   <feature id="ru.rsv.edt.infostart.publisher.feature" version="0.0.0">
+      <category name="infostart.publisher"/>
+   </feature>
+   <feature id="ru.rsv.edt.infostart.publisher.junit.feature" version="0.0.0">
+      <category name="infostart.publisher"/>
+   </feature>
+   <category-def name="infostart.publisher" label="Infostart Publisher">
+      <description>Публикация .cfe расширения на Инфостарт после успешного YAxUnit-прогона. Основная feature — ядро; edt-test-runner integration — отдельно устанавливаемый fragment для тест-раннера 25.x.</description>
+   </category-def>
+</site>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <extension point="org.eclipse.ui.commands">
+      <category
+            id="ru.rsv.edt.infostart.publisher.commands"
+            name="Infostart Publisher"/>
+      <command
+            id="ru.rsv.edt.infostart.publisher.publish"
+            name="Опубликовать на Infostart…"
+            categoryId="ru.rsv.edt.infostart.publisher.commands"/>
+   </extension>
+
+   <extension point="org.eclipse.ui.handlers">
+      <handler
+            commandId="ru.rsv.edt.infostart.publisher.publish"
+            class="ru.rsv.edt.infostart.publisher.ui.PublishHandler">
+         <enabledWhen>
+            <with variable="selection">
+               <iterate ifEmpty="false" operator="and">
+                  <adapt type="org.eclipse.core.resources.IProject">
+                     <test property="org.eclipse.core.resources.projectNature"
+                           value="com._1c.g5.v8.dt.core.V8ExtensionNature"/>
+                  </adapt>
+               </iterate>
+            </with>
+         </enabledWhen>
+      </handler>
+   </extension>
+
+   <extension point="org.eclipse.ui.menus">
+      <menuContribution locationURI="popup:org.eclipse.ui.popup.any?after=additions">
+         <command
+               commandId="ru.rsv.edt.infostart.publisher.publish"
+               label="Опубликовать на Infostart…"
+               tooltip="Публикация собранного .cfe расширения на Инфостарт после успешного YAxUnit-прогона"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <with variable="selection">
+                  <iterate ifEmpty="false" operator="and">
+                     <adapt type="org.eclipse.core.resources.IProject">
+                        <test property="org.eclipse.core.resources.projectNature"
+                              value="com._1c.g5.v8.dt.core.V8ExtensionNature"/>
+                     </adapt>
+                  </iterate>
+               </with>
+            </visibleWhen>
+         </command>
+      </menuContribution>
+   </extension>
+
+   <!--
+      Ранняя подписка на реальные события edt-test-runner 25.1.0 (SessionsManager.ISessionListener
+      и LifecycleMonitor). Extension point testRunListeners в 25.1.0 не вызывается.
+      Без установленного тест-раннера класс моста не загружается, ядро работает с закрытым гейтом.
+   -->
+   <extension point="org.eclipse.ui.startup">
+      <startup class="ru.rsv.edt.infostart.publisher.ui.InfostartStartup"/>
+   </extension>
+
+   <extension point="org.eclipse.ui.propertyPages">
+      <page
+            id="ru.rsv.edt.infostart.publisher.projectSettings"
+            name="Infostart Publisher"
+            class="ru.rsv.edt.infostart.publisher.ui.ProjectSettingsPage"
+            adaptable="true"
+            objectClass="org.eclipse.core.resources.IProject"/>
+   </extension>
+</plugin>
