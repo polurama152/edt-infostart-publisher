@@ -9,7 +9,8 @@ YAxUnit и собрать `.cfe` прямо из диалога публикац
 Репозиторий: <https://github.com/polurama152/edt-infostart-publisher> ·
 релизы: <https://github.com/polurama152/edt-infostart-publisher/releases> ·
 история версий: [CHANGELOG.md](CHANGELOG.md) ·
-статья-инструкция для Инфостарта: [docs/article-infostart.md](docs/article-infostart.md).
+статья-инструкция для Инфостарта: [docs/article-infostart.md](docs/article-infostart.md)
+(паспорт публикации — [docs/article-infostart-metadata.md](docs/article-infostart-metadata.md)).
 
 ## Что делает и чего не делает
 
