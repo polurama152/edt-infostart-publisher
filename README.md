@@ -1,5 +1,7 @@
 # Infostart Publisher для 1C:EDT
 
+![Обложка: Infostart Publisher — публикация расширений на Инфостарт прямо из 1C:EDT](docs/images/article-infostart-cover.png)
+
 Отдельный Java/Eclipse-плагин для **1C:EDT 2026.1.3** (Java 17), который публикует `.cfe`
 расширения конфигурации на Инфостарт после успешного YAxUnit-прогона, а также умеет прогнать
 YAxUnit и собрать `.cfe` прямо из диалога публикации. 
