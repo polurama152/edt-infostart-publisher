@@ -7,3 +7,5 @@
 - **Изображение для анонса:** [article-infostart-cover.png](images/article-infostart-cover.png) — PNG, 1600×1200 px, 4:3
 
 Основной текст статьи: [article-infostart.md](article-infostart.md).
+
+**Публикация на Инфостарте:** <https://infostart.ru/1c/articles/2883708/>

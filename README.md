@@ -1,5 +1,9 @@
 # Infostart Publisher для 1C:EDT
 
+<a href="https://infostart.ru/1c/articles/2883708/"><img src="https://infostart.ru/bitrix/templates/sandbox_empty/assets/tpl/abo/img/logo.svg" alt="Инфостарт" height="32"></a>
+
+**Публикация на Инфостарте:** <https://infostart.ru/1c/articles/2883708/>
+
 ![Обложка: Infostart Publisher — публикация расширений на Инфостарт прямо из 1C:EDT](docs/images/article-infostart-cover.png)
 
 Отдельный Java/Eclipse-плагин для **1C:EDT 2026.1.3** (Java 17), который публикует `.cfe`
