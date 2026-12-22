@@ -6,6 +6,11 @@
 расширения конфигурации на Инфостарт после успешного YAxUnit-прогона, а также умеет прогнать
 YAxUnit и собрать `.cfe` прямо из диалога публикации. 
 
+**Infostart Publisher** — независимая авторская разработка, не являющаяся официальным продуктом Инфостарта.
+
+Плагин взаимодействует с Инфостартом исключительно через официальный документированный API обновления файлов:
+<https://infostart.ru/about/help/33195/908411/>. Страницы сайта плагин не открывает и не разбирает.
+
 Контекст и план: [openspec/changes/add-edt-infostart-publisher/](openspec/changes/add-edt-infostart-publisher/).
 
 Репозиторий: <https://github.com/polurama152/edt-infostart-publisher> ·
@@ -261,9 +266,12 @@ docs/verification.md                      журнал проверок по г�
 (`START` / `FINISHED` / `FINISHED_WITH_ERROR` / `CANCELED`). Подписка устанавливается при старте
 workbench через `org.eclipse.ui.startup` (ядро → `JUnitBridgeInstaller` → `JUnitIntegration.install()`
 через загрузчик fragment'а). Пока мост не установлен, `EclipseRunnerAvailability` возвращает false
-и гейт закрыт. Интеграция использует внутренние классы edt-test-runner 25.1.x; при обновлении
-тест-раннера до другой major-версии совместимость нужно проверить (диапазон `Fragment-Host`
-ограничен `[25.1.0,26.0.0)`).
+и гейт закрыт. Интеграция использует публичные Java-классы открытого edt-test-runner 25.1.x
+(Apache 2.0) через Eclipse fragment; код раннера не копируется и не изменяется. Исходники:
+[SessionsManager.java](https://github.com/bia-technologies/edt-test-runner/blob/25.01/viewer/src/main/java/ru/biatech/edt/junit/model/SessionsManager.java),
+[LifecycleMonitor.java](https://github.com/bia-technologies/edt-test-runner/blob/25.01/viewer/src/main/java/ru/biatech/edt/junit/launcher/lifecycle/LifecycleMonitor.java).
+При обновлении тест-раннера до другой major-версии совместимость нужно проверить
+(диапазон `Fragment-Host` ограничен `[25.1.0,26.0.0)`).
 
 ## Тесты и проверки
 
