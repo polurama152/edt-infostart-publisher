@@ -34,6 +34,15 @@
 
 Отдельный `edt.cf_builder` не нужен.
 
+## Используемые пакеты EDT
+
+Плагин использует пакеты EDT, которые экспортированы в `MANIFEST.MF` соответствующих bundle
+(объявлены в `Export-Package`): `com._1c.g5.v8.dt.platform.services.core.runtimes.execution`,
+`com._1c.g5.v8.dt.platform.services.core.infobases.sync`,
+`com._1c.g5.v8.dt.platform.services.core.infobases.export`,
+`com._1c.g5.v8.dt.platform.services.core.infobases`,
+`com._1c.g5.v8.dt.platform.version` и `com._1c.g5.v8.dt.core.platform`.
+
 ## Совместимость с edt-test-runner
 
 Плагин не изменяет `edt-test-runner`. YAxUnit-интеграция оформлена как отдельный Eclipse fragment к открытому плагину [edt-test-runner 25.1.0](https://github.com/bia-technologies/edt-test-runner/tree/25.01) (лицензия Apache 2.0). Fragment подписывается на события через публичные Java-классы [SessionsManager](https://github.com/bia-technologies/edt-test-runner/blob/25.01/viewer/src/main/java/ru/biatech/edt/junit/model/SessionsManager.java) и [LifecycleMonitor](https://github.com/bia-technologies/edt-test-runner/blob/25.01/viewer/src/main/java/ru/biatech/edt/junit/launcher/lifecycle/LifecycleMonitor.java) с помощью их публичных методов-слушателей. Код `edt-test-runner` не копируется и не модифицируется. Без установленного `edt-test-runner` fragment не устанавливается, гейт остаётся закрытым.

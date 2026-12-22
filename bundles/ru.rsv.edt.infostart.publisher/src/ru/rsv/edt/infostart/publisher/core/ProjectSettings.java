@@ -15,6 +15,8 @@ public final class ProjectSettings {
     private String activeTarget;
     private String cfePath;
     private String yaxunitLaunchConfig;
+    private String testExtension;
+    private String testModule;
     private Map<String, LastPublished> lastPublished = new LinkedHashMap<>();
 
     public List<String> getTargets() {
@@ -53,6 +55,22 @@ public final class ProjectSettings {
         this.yaxunitLaunchConfig = yaxunitLaunchConfig;
     }
 
+    public String getTestExtension() {
+        return testExtension;
+    }
+
+    void setTestExtensionValue(String testExtension) {
+        this.testExtension = testExtension;
+    }
+
+    public String getTestModule() {
+        return testModule;
+    }
+
+    void setTestModuleValue(String testModule) {
+        this.testModule = testModule;
+    }
+
     public LastPublished getLastPublished(String target) {
         if (target == null || lastPublished == null) {
             return null;
@@ -83,6 +101,8 @@ public final class ProjectSettings {
         copy.activeTarget = activeTarget;
         copy.cfePath = cfePath;
         copy.yaxunitLaunchConfig = yaxunitLaunchConfig;
+        copy.testExtension = testExtension;
+        copy.testModule = testModule;
         copy.lastPublished = new LinkedHashMap<>();
         if (lastPublished != null) {
             for (Map.Entry<String, LastPublished> entry : lastPublished.entrySet()) {

@@ -77,6 +77,18 @@ YAxUnit и собрать `.cfe` прямо из диалога публикац
 Проверенная конфигурация: EDT 2026.1.3+25, Microsoft OpenJDK 17.0.18, Apache Maven 3.9.9,
 Tycho 4.0.10, edt-test-runner 25.1.0.
 
+### Используемые пакеты EDT
+
+Для сборки `.cfe`, запуска YAxUnit и обновления информационной базы плагин использует пакеты,
+которые экспортированы в `MANIFEST.MF` соответствующих bundle EDT (объявлены в `Export-Package`):
+
+- `com._1c.g5.v8.dt.platform.services.core.runtimes.execution` — запуск клиента/конфигуратора;
+- `com._1c.g5.v8.dt.platform.services.core.infobases.sync` — обновление информационной базы;
+- `com._1c.g5.v8.dt.platform.services.core.infobases.export` — экспорт `.cfe`;
+- `com._1c.g5.v8.dt.platform.services.core.infobases` — параметры доступа и привязка ИБ;
+- `com._1c.g5.v8.dt.platform.version` — версия платформы 1С;
+- `com._1c.g5.v8.dt.core.platform` — проекты EDT и модель расширения.
+
 ## Сборка
 
 Из корня репозитория, в консоли с `JAVA_HOME` на JDK 17:

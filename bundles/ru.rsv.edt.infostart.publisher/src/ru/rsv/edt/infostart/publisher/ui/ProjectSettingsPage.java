@@ -46,6 +46,8 @@ public final class ProjectSettingsPage extends PropertyPage {
     private Text apiText;
     private Text cfeText;
     private Text launchText;
+    private Text testExtensionText;
+    private Text testModuleText;
     private Label activeLabel;
 
     private Button saveTargetButton;
@@ -164,6 +166,19 @@ public final class ProjectSettingsPage extends PropertyPage {
         group.setLayout(new GridLayout(2, false));
         group.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
 
+        Label extLabel = new Label(group, SWT.NONE);
+        extLabel.setText("Расширение для тестов:");
+        testExtensionText = new Text(group, SWT.BORDER | SWT.SINGLE);
+        testExtensionText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        testExtensionText.setToolTipText("Имя расширения из метаданных, из которого грузятся тесты YAxUnit. "
+                + "Можно оставить пустым — тогда возьмётся имя расширения проекта.");
+
+        Label modLabel = new Label(group, SWT.NONE);
+        modLabel.setText("Тестовый модуль YAxUnit:");
+        testModuleText = new Text(group, SWT.BORDER | SWT.SINGLE);
+        testModuleText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        testModuleText.setToolTipText("Имя общего модуля, в котором зарегистрированы тесты YAxUnit (ИсполняемыеСценарии).");
+
         Label launchLabel = new Label(group, SWT.NONE);
         launchLabel.setText("Конфигурация запуска YAxUnit:");
         launchText = new Text(group, SWT.BORDER | SWT.SINGLE);
@@ -212,6 +227,8 @@ public final class ProjectSettingsPage extends PropertyPage {
             }
             activeLabel.setText("Активная цель: " + (active == null ? "не выбрана" : "«" + active + "»"));
             launchText.setText(settings.getYaxunitLaunchConfig() == null ? "" : settings.getYaxunitLaunchConfig());
+            testExtensionText.setText(settings.getTestExtension() == null ? "" : settings.getTestExtension());
+            testModuleText.setText(settings.getTestModule() == null ? "" : settings.getTestModule());
             cfeText.setText(settings.getCfePath() == null ? "" : settings.getCfePath());
             selectedOriginalName = null;
             if (targetsList.getSelectionCount() > 0) {
@@ -298,6 +315,8 @@ public final class ProjectSettingsPage extends PropertyPage {
         activeLabel.setText("Активная цель: " + (settings.getActiveTarget() == null
                 ? "не выбрана" : "«" + settings.getActiveTarget() + "»"));
         launchText.setText(settings.getYaxunitLaunchConfig() == null ? "" : settings.getYaxunitLaunchConfig());
+        testExtensionText.setText(settings.getTestExtension() == null ? "" : settings.getTestExtension());
+        testModuleText.setText(settings.getTestModule() == null ? "" : settings.getTestModule());
         cfeText.setText(settings.getCfePath() == null ? "" : settings.getCfePath());
         onListSelection();
     }
@@ -374,6 +393,8 @@ public final class ProjectSettingsPage extends PropertyPage {
         try {
             services.settings().setCfePath(project.getName(), cfeText.getText().trim());
             services.settings().setYaxunitLaunchConfig(project.getName(), launchText.getText().trim());
+            services.settings().setYaxunitFilter(project.getName(),
+                    testExtensionText.getText().trim(), testModuleText.getText().trim());
             setErrorMessage(null);
             return true;
         } catch (RuntimeException e) {
