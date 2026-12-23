@@ -176,6 +176,9 @@ Storage ссылка не сохраняется, цель не добавляе
   `xUnitParams.json` (по документации YAxUnit), запускает тонкий клиент 1С с
   `RunUnitTests=<xUnitParams.json>` и по завершении (таймаут 5 минут) читает `junit.xml`.
   Результат фиксируется в `TestRunRepository` вместе с SHA-256-отпечатком исходников.
+  Перед обновлением ИБ проверяется наличие расширения `YAXUNIT` через
+  `IThickClientLauncher.listConfigurationExtensions`; если его нет, сразу показывается ошибка
+  без запуска клиента и ожидания таймаута.
 - **«Собрать .cfe»** — доступна и без прогона тестов. Собирает файл через привязанную
   к родительскому проекту ИБ: проверяет `InfobaseEqualityState.EQUAL`, находит платформу/толстый
   клиент и вызывает `IThickClientLauncher.exportCfFromInfobase(..., extensionName, path)`. Работает
@@ -241,7 +244,7 @@ tests/ru.rsv.edt.infostart.publisher.tests/
 
 `mvn clean verify` запускает:
 
-- **102** unit-теста ядра (`maven-surefire` внутри Tycho-модуля): настройки/Secure Storage-контракт,
+- **103** unit-теста ядра (`maven-surefire` внутри Tycho-модуля): настройки/Secure Storage-контракт,
   маскирование/редакция секретов, валидация `.cfe`/SHA-256, отпечаток исходников, все состояния
   YAxUnit-гейта, чтение `junit.xml` (`YaxUnitSelfRunnerTest`), multipart/JSON/ошибки/таймаут
   API-клиента на локальном `HttpServer`, сквозной сценарий с mock API, проверки, что старый по

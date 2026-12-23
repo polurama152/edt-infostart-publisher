@@ -48,6 +48,7 @@ import com._1c.g5.v8.dt.platform.services.core.runtimes.execution.ComponentExecu
 import com._1c.g5.v8.dt.platform.services.core.runtimes.execution.ILaunchableRuntimeComponent;
 import com._1c.g5.v8.dt.platform.services.core.runtimes.execution.IRuntimeComponentManager;
 import com._1c.g5.v8.dt.platform.services.core.runtimes.execution.IRuntimeComponentTypes;
+import com._1c.g5.v8.dt.platform.services.core.runtimes.execution.IThickClientLauncher;
 import com._1c.g5.v8.dt.platform.services.core.runtimes.execution.IThinClientLauncher;
 import com._1c.g5.v8.dt.platform.services.core.runtimes.execution.RuntimeExecutionException;
 import com._1c.g5.v8.dt.platform.services.core.runtimes.execution.RuntimeExecutionArguments;
@@ -155,6 +156,8 @@ public final class YaxUnitSelfRunner {
         try {
             IProject parentProject = findParentProject(project);
             InfobaseReference infobase = findAssociatedInfobase(parentProject);
+            m.subTask("Проверка размещения расширения YAxUnit в информационной базе «" + infobase.getName() + "»");
+            ensureYaxUnitInstalled(project, infobase);
             m.subTask("Обновление информационной базы «" + infobase.getName() + "» из проекта");
             updateInfobase(project, infobase, m);
             if (m.isCanceled()) {
@@ -278,6 +281,71 @@ public final class YaxUnitSelfRunner {
         } catch (RuntimeExecutionException e) {
             throw new SelfTestException("Не удалось запустить 1С для YAxUnit: " + describe(e), e);
         }
+    }
+
+    /**
+     * Быстрая проверка до обновления ИБ и запуска 1С: в базе должно быть установлено
+     * расширение YAxUnit. Имя расширения по метаданным YAxUnit — {@code YAXUNIT}.
+     */
+    private void ensureYaxUnitInstalled(IProject project, InfobaseReference infobase)
+            throws SelfTestException {
+        IRuntimeVersionSupport runtimeVersions = requiredService(IRuntimeVersionSupport.class,
+                "сервис версий платформы EDT");
+        Version version = runtimeVersions.getRuntimeVersion(project);
+        if (version == null) {
+            throw new SelfTestException("Не удалось определить версию платформы 1С проекта.");
+        }
+        IResolvableRuntimeInstallationManager installations = requiredService(
+                IResolvableRuntimeInstallationManager.class, "менеджер установок платформы 1С");
+        IResolvableRuntimeInstallation resolved = installations.resolveByVersionOrMask(
+                RuntimeInstallations.ENTERPRISE_PLATFORM, version.toString());
+        RuntimeInstallation installation = resolved.resolve(
+                List.of(IRuntimeComponentTypes.THICK_CLIENT), infobase.getAppArch());
+        if (installation == null) {
+            throw new SelfTestException("Не найден толстый клиент 1С для версии " + version
+                    + " — без него невозможно проверить наличие YAxUnit в ИБ.");
+        }
+        IRuntimeComponentManager components = requiredService(IRuntimeComponentManager.class,
+                "менеджер компонентов платформы 1С");
+        ComponentExecutorInfo<ILaunchableRuntimeComponent, IThickClientLauncher> launcher;
+        try {
+            launcher = components.resolveExecutor(ILaunchableRuntimeComponent.class, IThickClientLauncher.class,
+                    installation, IRuntimeComponentTypes.THICK_CLIENT);
+        } catch (RuntimeExecutionException e) {
+            throw new SelfTestException("Не удалось получить толстый клиент 1С для проверки YAxUnit: "
+                    + describe(e), e);
+        }
+        if (launcher == null || launcher.getComponent() == null || launcher.getExecutor() == null) {
+            throw new SelfTestException("Не удалось получить толстый клиент 1С для проверки YAxUnit.");
+        }
+
+        RuntimeExecutionArguments arguments = accessArguments(infobase);
+        arguments.setDisableStartupMessages(true);
+        List<String> extensionNames;
+        try {
+            extensionNames = launcher.getExecutor().listConfigurationExtensions(
+                    launcher.getComponent(), infobase, arguments);
+        } catch (RuntimeExecutionException e) {
+            throw new SelfTestException("Не удалось получить список расширений ИБ «" + infobase.getName()
+                    + "»: " + describe(e), e);
+        }
+        if (!containsYaxUnitExtension(extensionNames)) {
+            throw new SelfTestException("В информационной базе «" + infobase.getName()
+                    + "» не установлено расширение YAxUnit (ожидается расширение YAXUNIT). "
+                    + "Установите YAxUnit или публикуйте файл без прогона тестов.");
+        }
+    }
+
+    static boolean containsYaxUnitExtension(List<String> extensionNames) {
+        if (extensionNames == null) {
+            return false;
+        }
+        for (String name : extensionNames) {
+            if (name != null && name.trim().equalsIgnoreCase("YAXUNIT")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static Result parseReport(Path reportFile) throws SelfTestException {

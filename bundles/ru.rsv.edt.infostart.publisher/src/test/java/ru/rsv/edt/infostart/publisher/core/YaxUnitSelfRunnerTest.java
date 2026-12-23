@@ -8,6 +8,7 @@ import static org.junit.Assert.fail;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -61,5 +62,15 @@ public class YaxUnitSelfRunnerTest {
         } catch (SelfTestException expected) {
             assertTrue(expected.getMessage().contains("отчёт"));
         }
+    }
+
+    @Test
+    public void yaxUnitExtensionIsDetectedCaseInsensitively() {
+        assertTrue(YaxUnitSelfRunner.containsYaxUnitExtension(List.of("YAXUNIT")));
+        assertTrue(YaxUnitSelfRunner.containsYaxUnitExtension(List.of("yaxunit")));
+        assertTrue(YaxUnitSelfRunner.containsYaxUnitExtension(List.of("МоёРасширение", " YaxUnit ")));
+        assertFalse(YaxUnitSelfRunner.containsYaxUnitExtension(List.of("МоёРасширение")));
+        assertFalse(YaxUnitSelfRunner.containsYaxUnitExtension(List.of()));
+        assertFalse(YaxUnitSelfRunner.containsYaxUnitExtension(null));
     }
 }
