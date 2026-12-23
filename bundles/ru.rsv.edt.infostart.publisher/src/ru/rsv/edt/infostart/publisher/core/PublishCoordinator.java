@@ -73,8 +73,8 @@ public final class PublishCoordinator {
             }
         }
 
-        String launchConfiguration = projectSettings.getYaxunitLaunchConfig() == null
-                ? "" : projectSettings.getYaxunitLaunchConfig().trim();
+        String launchConfiguration = projectSettings.getTestModule() == null
+                ? "" : projectSettings.getTestModule().trim();
         GateResult gate = gateService.evaluate(projectName, project.getLocation(), launchConfiguration);
         if (!gate.isOpen()) {
             blockers.add(gate.getMessage());

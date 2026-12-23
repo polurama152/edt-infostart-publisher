@@ -9,9 +9,9 @@ import java.util.Objects;
 /**
  * Вычисление состояния YAxUnit-гейта перед публикацией.
  *
- * <p>Гейт открыт только при: установленном edt-test-runner, заданной конфигурации запуска,
- * последнем завершённом (не отменённом) прогоне именно этой конфигурации без FAILURE/ERROR,
- * наличии хотя бы одного успешного теста и совпадении SHA-256-отпечатка исходников.</p>
+ * <p>Гейт открыт только при: заданном тестовом модуле YAxUnit, последнем завершённом
+ * (не отменённом) прогоне этого модуля без FAILURE/ERROR, наличии хотя бы одного успешного
+ * теста и совпадении SHA-256-отпечатка исходников проекта.</p>
  */
 public final class TestGateService {
 
@@ -20,39 +20,32 @@ public final class TestGateService {
 
     private final TestRunRepository runs;
     private final SourceFingerprint fingerprints;
-    private final RunnerAvailability runnerAvailability;
 
-    public TestGateService(TestRunRepository runs, SourceFingerprint fingerprints, RunnerAvailability runnerAvailability) {
+    public TestGateService(TestRunRepository runs, SourceFingerprint fingerprints) {
         this.runs = Objects.requireNonNull(runs, "runs");
         this.fingerprints = Objects.requireNonNull(fingerprints, "fingerprints");
-        this.runnerAvailability = Objects.requireNonNull(runnerAvailability, "runnerAvailability");
     }
 
-    public GateResult evaluate(String projectName, Path projectPath, String requiredLaunchConfiguration) {
-        String launch = requiredLaunchConfiguration == null ? "" : requiredLaunchConfiguration.trim();
-        if (launch.isEmpty()) {
+    public GateResult evaluate(String projectName, Path projectPath, String requiredModule) {
+        String module = requiredModule == null ? "" : requiredModule.trim();
+        if (module.isEmpty()) {
             return GateResult.closed(GateStatus.LAUNCH_CONFIG_NOT_SET,
-                    "Не задана конфигурация запуска YAxUnit в настройках проекта «" + projectName
-                            + "». Укажите её в свойствах проекта → Infostart Publisher.");
+                    "Не задан тестовый модуль YAxUnit в настройках проекта «" + projectName
+                            + "». Укажите его в свойствах проекта → Infostart Publisher.");
         }
-        if (!runnerAvailability.isAvailable()) {
-            return GateResult.closed(GateStatus.RUNNER_MISSING,
-                    "Публикация заблокирована: установите edt-test-runner (ru.biatech.edt.junit) с точкой расширения "
-                            + EclipseRunnerAvailability.LISTENER_EXTENSION_POINT + " и интеграционный плагин Infostart Publisher.");
-        }
-        TestRunRecord run = runs.get(projectName, launch);
+        TestRunRecord run = runs.get(projectName, module);
         if (run == null) {
             return GateResult.closed(GateStatus.NO_RUN,
-                    "Нет завершённого прогона YAxUnit для конфигурации запуска «" + launch + "». Запустите тесты.");
+                    "Нет завершённого прогона YAxUnit для тестового модуля «" + module + "». Запустите тесты.");
         }
         if (run.terminated) {
             return GateResult.closed(GateStatus.RUN_TERMINATED,
-                    "Последний прогон YAxUnit для конфигурации «" + launch
+                    "Последний прогон YAxUnit для модуля «" + module
                             + "» был отменён или прерван. Запустите тесты повторно.");
         }
         if (!run.completed) {
             return GateResult.closed(GateStatus.RUN_INCOMPLETE,
-                    "Последний прогон YAxUnit для конфигурации «" + launch
+                    "Последний прогон YAxUnit для модуля «" + module
                             + "» не завершён. Дождитесь окончания тестов или запустите их повторно.");
         }
         if (run.failures > 0 || run.errors > 0) {
@@ -61,7 +54,7 @@ public final class TestGateService {
         }
         if (run.passed <= 0) {
             return GateResult.closed(GateStatus.NO_EXECUTED_TESTS,
-                    "Последний прогон YAxUnit для конфигурации «" + launch
+                    "Последний прогон YAxUnit для модуля «" + module
                             + "» не выполнил ни одного теста (пропущено: " + run.skipped
                             + "). Публикация заблокирована.");
         }

@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -56,7 +55,6 @@ public class PublishFlowTest {
     private InMemoryKeyValueStore kv;
     private InMemorySecretStore secrets;
     private RecordingGateway gateway;
-    private AtomicBoolean runnerAvailable;
     private PublisherServices services;
     private ExtensionProjectInfo info;
 
@@ -78,14 +76,13 @@ public class PublishFlowTest {
         kv = new InMemoryKeyValueStore();
         secrets = new InMemorySecretStore();
         gateway = new RecordingGateway();
-        runnerAvailable = new AtomicBoolean(true);
-        services = PublisherServices.create(kv, secrets, runnerAvailable::get, CLOCK, gateway);
+        services = PublisherServices.create(kv, secrets, CLOCK, gateway);
         info = new ExtensionProjectInfo(null, PROJECT, "Тест_Расширение", VERSION, projectDir);
     }
 
     private void configureProject() {
         services.settings().addTarget(PROJECT, TARGET, SECRET_URL);
-        services.settings().setYaxunitLaunchConfig(PROJECT, LAUNCH);
+        services.settings().setYaxunitFilter(PROJECT, "Тест_Расширение", LAUNCH);
         services.settings().setCfePath(PROJECT, cfeFile.toString());
         recordGreen();
     }
@@ -139,7 +136,7 @@ public class PublishFlowTest {
 
     @Test
     public void withoutTargetPreparationIsBlockedWithClearMessage() {
-        services.settings().setYaxunitLaunchConfig(PROJECT, LAUNCH);
+        services.settings().setYaxunitFilter(PROJECT, "Тест_Расширение", LAUNCH);
         services.settings().setCfePath(PROJECT, cfeFile.toString());
         recordGreen();
         PublishPreparation prep = services.coordinator().prepare(info);
@@ -161,22 +158,8 @@ public class PublishFlowTest {
         assertFalse(prep.ready);
         String text = prep.blockersText();
         assertTrue(text, text.contains("Не настроена цель публикации"));
-        assertTrue(text, text.contains("Не задана конфигурация запуска YAxUnit"));
+        assertTrue(text, text.contains("Не задан тестовый модуль YAxUnit"));
         assertTrue(text, text.contains("Файл .cfe не выбран"));
-    }
-
-    @Test
-    public void missingRunnerClosesGateAndShowsClearMessage() {
-        configureProject();
-        runnerAvailable.set(false);
-        PublishPreparation prep = services.coordinator().prepare(info);
-        assertFalse(prep.ready);
-        assertTrue(prep.blockersText().contains("edt-test-runner"));
-        Prompter prompter = new Prompter();
-        PublishOutcome outcome = services.publishCommand().run(info, prompter);
-        assertEquals(PublishOutcome.Status.BLOCKED, outcome.getStatus());
-        assertTrue(prompter.lastBlocked.contains("edt-test-runner"));
-        assertEquals(0, gateway.calls.size());
     }
 
     @Test

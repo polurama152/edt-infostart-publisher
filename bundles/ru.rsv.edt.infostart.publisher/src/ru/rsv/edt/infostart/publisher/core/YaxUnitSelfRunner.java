@@ -39,6 +39,7 @@ import com._1c.g5.v8.dt.platform.services.core.infobases.sync.IInfobaseUpdateCal
 import com._1c.g5.v8.dt.platform.services.core.infobases.sync.IInfobaseUpdateConflictResolver;
 import com._1c.g5.v8.dt.platform.services.core.infobases.sync.InfobaseConflictResolution;
 import com._1c.g5.v8.dt.platform.services.core.infobases.sync.InfobaseConflictResolutionResult;
+import com._1c.g5.v8.dt.platform.services.core.infobases.sync.InfobaseEqualityState;
 import com._1c.g5.v8.dt.platform.services.core.infobases.sync.v2.IInfobaseSynchronizationFlow;
 import com._1c.g5.v8.dt.platform.services.core.runtimes.RuntimeInstallations;
 import com._1c.g5.v8.dt.platform.services.core.runtimes.environments.IResolvableRuntimeInstallation;
@@ -201,6 +202,9 @@ public final class YaxUnitSelfRunner {
         IInfobaseSynchronizationManager sync = requiredService(IInfobaseSynchronizationManager.class,
                 "сервис синхронизации информационных баз EDT");
         try {
+            if (sync.getEqualityState(project, infobase) == InfobaseEqualityState.EQUAL) {
+                return;
+            }
             IStatus status = sync.updateInfobase(project, infobase, new SilentUpdateCallback(), true, monitor);
             if (status != null && !status.isOK()) {
                 throw new SelfTestException("Обновление ИБ завершилось ошибкой: " + status.getMessage());

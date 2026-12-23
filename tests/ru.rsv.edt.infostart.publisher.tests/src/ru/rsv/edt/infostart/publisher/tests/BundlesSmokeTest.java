@@ -155,27 +155,12 @@ public class BundlesSmokeTest {
     }
 
     @Test
-    public void startupExtensionForJUnitBridgeIsRegistered() {
-        boolean found = false;
-        for (IConfigurationElement element : Platform.getExtensionRegistry()
-                .getConfigurationElementsFor("org.eclipse.ui.startup")) {
-            if ("startup".equals(element.getName())
-                    && "ru.rsv.edt.infostart.publisher.ui.InfostartStartup".equals(element.getAttribute("class"))) {
-                found = true;
-            }
-        }
-        assertTrue("ранняя подписка на edt-test-runner должна быть зарегистрирована в org.eclipse.ui.startup", found);
-    }
-
-    @Test
     public void coreManifestHasNoHardRequirementOnTestRunner() {
         Bundle bundle = Platform.getBundle(CORE_BUNDLE);
         String requireBundle = String.valueOf(bundle.getHeaders().get("Require-Bundle"));
         assertNotNull(requireBundle);
         assertFalse("ядро не должно требовать ru.biatech.edt.junit: " + requireBundle,
                 requireBundle.contains("ru.biatech.edt.junit"));
-        assertFalse("ядро не должно требовать наш fragment как жёсткую зависимость: " + requireBundle,
-                requireBundle.contains("ru.rsv.edt.infostart.publisher.junit"));
     }
 
     @Test

@@ -49,12 +49,6 @@ public final class PublisherSettingsService {
         projects.save(projectName, settings);
     }
 
-    public void setYaxunitLaunchConfig(String projectName, String launchConfigurationName) {
-        ProjectSettings settings = projects.load(projectName);
-        settings.setYaxunitLaunchConfigValue(launchConfigurationName == null ? null : launchConfigurationName.trim());
-        projects.save(projectName, settings);
-    }
-
     /**
      * Настройки запуска YAxUnit без edt-test-runner: имя расширения (метаданные)
      * и тестовый модуль. Модуль обязателен; расширение может быть пустым — тогда

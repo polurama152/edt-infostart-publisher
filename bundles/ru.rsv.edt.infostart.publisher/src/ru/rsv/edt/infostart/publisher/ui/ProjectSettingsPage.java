@@ -45,7 +45,6 @@ public final class ProjectSettingsPage extends PropertyPage {
     private Text nameText;
     private Text apiText;
     private Text cfeText;
-    private Text launchText;
     private Text testExtensionText;
     private Text testModuleText;
     private Label activeLabel;
@@ -179,12 +178,6 @@ public final class ProjectSettingsPage extends PropertyPage {
         testModuleText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         testModuleText.setToolTipText("Имя общего модуля, в котором зарегистрированы тесты YAxUnit (ИсполняемыеСценарии).");
 
-        Label launchLabel = new Label(group, SWT.NONE);
-        launchLabel.setText("Конфигурация запуска YAxUnit:");
-        launchText = new Text(group, SWT.BORDER | SWT.SINGLE);
-        launchText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-        launchText.setToolTipText("Точное имя конфигурации запуска edt-test-runner, успешный прогон которой открывает гейт.");
-
         Label cfeLabel = new Label(group, SWT.NONE);
         cfeLabel.setText("Готовый файл .cfe:");
         Composite cfeRow = new Composite(group, SWT.NONE);
@@ -197,8 +190,7 @@ public final class ProjectSettingsPage extends PropertyPage {
         browse.addListener(SWT.Selection, event -> browseCfe());
 
         Label note = new Label(group, SWT.WRAP);
-        note.setText("Плагин не запускает сборку .cfe и сам YAxUnit: сначала выполните YAxUnit-прогон "
-                + "нужной конфигурации запуска через edt-test-runner и соберите .cfe штатным способом. "
+        note.setText("Кнопки диалога публикации запускают YAxUnit и собирают .cfe из проекта. "
                 + "Изменение исходников/метаданных проекта после прогона закрывает гейт до повторного прогона. "
                 + "Vanessa Automation в автоматический гейт не входит.");
         GridData noteData = new GridData(SWT.FILL, SWT.TOP, true, false);
@@ -226,7 +218,6 @@ public final class ProjectSettingsPage extends PropertyPage {
                 targetsList.select(0);
             }
             activeLabel.setText("Активная цель: " + (active == null ? "не выбрана" : "«" + active + "»"));
-            launchText.setText(settings.getYaxunitLaunchConfig() == null ? "" : settings.getYaxunitLaunchConfig());
             testExtensionText.setText(settings.getTestExtension() == null ? "" : settings.getTestExtension());
             testModuleText.setText(settings.getTestModule() == null ? "" : settings.getTestModule());
             cfeText.setText(settings.getCfePath() == null ? "" : settings.getCfePath());
@@ -314,7 +305,6 @@ public final class ProjectSettingsPage extends PropertyPage {
         }
         activeLabel.setText("Активная цель: " + (settings.getActiveTarget() == null
                 ? "не выбрана" : "«" + settings.getActiveTarget() + "»"));
-        launchText.setText(settings.getYaxunitLaunchConfig() == null ? "" : settings.getYaxunitLaunchConfig());
         testExtensionText.setText(settings.getTestExtension() == null ? "" : settings.getTestExtension());
         testModuleText.setText(settings.getTestModule() == null ? "" : settings.getTestModule());
         cfeText.setText(settings.getCfePath() == null ? "" : settings.getCfePath());
@@ -392,7 +382,6 @@ public final class ProjectSettingsPage extends PropertyPage {
         }
         try {
             services.settings().setCfePath(project.getName(), cfeText.getText().trim());
-            services.settings().setYaxunitLaunchConfig(project.getName(), launchText.getText().trim());
             services.settings().setYaxunitFilter(project.getName(),
                     testExtensionText.getText().trim(), testModuleText.getText().trim());
             setErrorMessage(null);

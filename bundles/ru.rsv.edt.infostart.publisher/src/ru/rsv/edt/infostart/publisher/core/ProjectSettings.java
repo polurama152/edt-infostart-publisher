@@ -14,7 +14,6 @@ public final class ProjectSettings {
     private List<String> targets = new ArrayList<>();
     private String activeTarget;
     private String cfePath;
-    private String yaxunitLaunchConfig;
     private String testExtension;
     private String testModule;
     private Map<String, LastPublished> lastPublished = new LinkedHashMap<>();
@@ -45,14 +44,6 @@ public final class ProjectSettings {
 
     void setCfePathValue(String cfePath) {
         this.cfePath = cfePath;
-    }
-
-    public String getYaxunitLaunchConfig() {
-        return yaxunitLaunchConfig;
-    }
-
-    void setYaxunitLaunchConfigValue(String yaxunitLaunchConfig) {
-        this.yaxunitLaunchConfig = yaxunitLaunchConfig;
     }
 
     public String getTestExtension() {
@@ -100,7 +91,6 @@ public final class ProjectSettings {
         copy.targets = new ArrayList<>(targets == null ? List.of() : targets);
         copy.activeTarget = activeTarget;
         copy.cfePath = cfePath;
-        copy.yaxunitLaunchConfig = yaxunitLaunchConfig;
         copy.testExtension = testExtension;
         copy.testModule = testModule;
         copy.lastPublished = new LinkedHashMap<>();

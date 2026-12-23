@@ -42,7 +42,7 @@ public class PublisherSettingsServiceTest {
     public void settingsRoundTripSurvivesRestartWithoutSecretInPreferences() {
         service.addTarget(PROJECT, TARGET, SECRET_URL);
         service.setCfePath(PROJECT, "D:\\builds\\extension.cfe");
-        service.setYaxunitLaunchConfig(PROJECT, "YAxUnit: мои тесты");
+        service.setYaxunitFilter(PROJECT, "Тест_Расширение", "рсв_Тесты");
         service.recordPublished(PROJECT, TARGET, "1.0.13.0", 1_800_000_000_000L);
 
         // «Перезапуск EDT»: новые экземпляры репозитория и сервиса над теми же хранилищами.
@@ -53,7 +53,8 @@ public class PublisherSettingsServiceTest {
         assertEquals(List.of(TARGET), restored.getTargets());
         assertEquals(TARGET, restored.getActiveTarget());
         assertEquals("D:\\builds\\extension.cfe", restored.getCfePath());
-        assertEquals("YAxUnit: мои тесты", restored.getYaxunitLaunchConfig());
+        assertEquals("Тест_Расширение", restored.getTestExtension());
+        assertEquals("рсв_Тесты", restored.getTestModule());
         LastPublished last = restored.getLastPublished(TARGET);
         assertNotNull(last);
         assertEquals("1.0.13.0", last.getVersion());

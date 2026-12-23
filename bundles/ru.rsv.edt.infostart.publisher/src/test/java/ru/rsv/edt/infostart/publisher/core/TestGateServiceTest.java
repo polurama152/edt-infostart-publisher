@@ -10,7 +10,6 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -30,7 +29,6 @@ public class TestGateServiceTest {
     private TestRunRepository runs;
     private SourceFingerprint fingerprints;
     private TestRunRecorder recorder;
-    private AtomicBoolean runnerAvailable;
     private TestGateService gate;
     private Path projectDir;
     private Path moduleFile;
@@ -41,8 +39,7 @@ public class TestGateServiceTest {
         runs = new TestRunRepository(kv);
         fingerprints = new SourceFingerprint();
         recorder = new TestRunRecorder(runs, fingerprints, FIXED_CLOCK);
-        runnerAvailable = new AtomicBoolean(true);
-        gate = new TestGateService(runs, fingerprints, runnerAvailable::get);
+        gate = new TestGateService(runs, fingerprints);
         projectDir = tmp.newFolder("extension").toPath();
         Files.createDirectories(projectDir.resolve("src/CommonModules/МойМодуль"));
         Files.createDirectories(projectDir.resolve("src/Configuration"));
@@ -82,23 +79,12 @@ public class TestGateServiceTest {
     }
 
     @Test
-    public void missingLaunchConfigurationClosesGate() {
+    public void missingTestModuleClosesGate() {
         for (String launch : new String[] {null, "", "   "}) {
             GateResult result = gate.evaluate(PROJECT, projectDir, launch);
             assertEquals(GateStatus.LAUNCH_CONFIG_NOT_SET, result.getStatus());
-            assertTrue(result.getMessage().contains("Не задана конфигурация запуска YAxUnit"));
+            assertTrue(result.getMessage().contains("Не задан тестовый модуль YAxUnit"));
         }
-    }
-
-    @Test
-    public void missingTestRunnerClosesGateEvenAfterSuccessfulRun() {
-        recordGreen();
-        runnerAvailable.set(false);
-        GateResult result = gate.evaluate(PROJECT, projectDir, LAUNCH);
-        assertEquals(GateStatus.RUNNER_MISSING, result.getStatus());
-        assertFalse(result.isOpen());
-        assertTrue(result.getMessage().contains("edt-test-runner"));
-        assertTrue(result.getMessage().contains("ru.biatech.edt.junit.testRunListeners"));
     }
 
     @Test
@@ -247,8 +233,7 @@ public class TestGateServiceTest {
         assertTrue(recordGreen().isOpen());
         // «Перезапуск EDT»: новые объекты над тем же хранилищем preferences.
         TestRunRepository restartedRuns = new TestRunRepository(kv);
-        TestGateService restartedGate = new TestGateService(restartedRuns, new SourceFingerprint(),
-                runnerAvailable::get);
+        TestGateService restartedGate = new TestGateService(restartedRuns, new SourceFingerprint());
         assertTrue(restartedGate.evaluate(PROJECT, projectDir, LAUNCH).isOpen());
         TestRunRecord stored = restartedRuns.get(PROJECT, LAUNCH);
         assertEquals(3, stored.passed);

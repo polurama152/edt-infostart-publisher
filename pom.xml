@@ -29,35 +29,22 @@
 
   <profiles>
     <!--
-      Полная сборка: интеграционный fragment для edt-test-runner, feature, update site
-      и smoke-тесты OSGi. Репозиторий edt-test-runner 25.01 поставляется в releng/test-runner-repository
-      (неизменённый официальный p2-репозиторий релиза, Apache 2.0).
+      Полная сборка: feature, update site и smoke-тесты OSGi.
     -->
     <profile>
-      <id>with-test-runner</id>
+      <id>all</id>
       <activation>
         <activeByDefault>true</activeByDefault>
       </activation>
-      <repositories>
-        <repository>
-          <id>edt-test-runner-25.01</id>
-          <layout>p2</layout>
-          <!-- Запускайте Maven из корня репозитория: maven.multiModuleProjectDirectory = корень. -->
-          <url>file:/${maven.multiModuleProjectDirectory}/releng/test-runner-repository</url>
-        </repository>
-      </repositories>
       <modules>
-        <module>bundles/ru.rsv.edt.infostart.publisher.junit</module>
         <module>features/ru.rsv.edt.infostart.publisher.feature</module>
-        <module>features/ru.rsv.edt.infostart.publisher.junit.feature</module>
         <module>releng/ru.rsv.edt.infostart.publisher.site</module>
         <module>tests/ru.rsv.edt.infostart.publisher.tests</module>
       </modules>
     </profile>
 
     <!--
-      Сборка только ядра и его unit-тестов: edt-test-runner отсутствует в target platform.
-      Проверяет, что ядро не имеет жёсткой зависимости от тест-раннера.
+      Сборка только ядра и его unit-тестов.
       Запуск: mvn -Pcore-only clean verify
     -->
     <profile>
@@ -120,4 +107,3 @@
     </pluginManagement>
   </build>
 </project>
-

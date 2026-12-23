@@ -10,10 +10,8 @@ import java.util.Arrays;
 import java.util.Locale;
 
 import org.eclipse.core.resources.IProject;
-import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
-import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.jface.dialogs.IDialogConstants;
@@ -42,8 +40,9 @@ import ru.rsv.edt.infostart.publisher.core.PublishOutcome;
 import ru.rsv.edt.infostart.publisher.core.PublishPreparation;
 import ru.rsv.edt.infostart.publisher.core.PublishPrompter;
 import ru.rsv.edt.infostart.publisher.core.SecretRedactor;
-import ru.rsv.edt.infostart.publisher.core.TestRunRecord;
-import ru.rsv.edt.infostart.publisher.core.YaxUnitLauncher;
+import ru.rsv.edt.infostart.publisher.core.ProjectSettings;
+import ru.rsv.edt.infostart.publisher.core.TestRunStatistics;
+import ru.rsv.edt.infostart.publisher.core.YaxUnitSelfRunner;
 
 /**
  * Диалог публикации: проект, расширение, версия, цель, выбранный .cfe (размер, SHA-256),
@@ -57,9 +56,6 @@ public final class PublishDialog extends TitleAreaDialog {
     private static final int STEP_IDLE = 0;
     private static final int STEP_TESTS = 1;
     private static final int STEP_BUILD = 2;
-    /** Максимальное ожидание завершения YAxUnit-прогона, инициированного из диалога. */
-    private static final long AUTOMATION_TIMEOUT_MS = 20L * 60L * 1000L;
-
     private final ExtensionProjectInfo projectInfo;
     private final PublisherServices services;
     private PublishPreparation preparation;
@@ -92,9 +88,7 @@ public final class PublishDialog extends TitleAreaDialog {
     private String automationMessage;
     private boolean automationBuildAfterTests;
     private Path automationDestination;
-    private String automationLaunchName;
-    private long automationBaselineFinishedAt;
-    private long automationStartedAt;
+    private String automationModule;
 
     public PublishDialog(Shell parentShell, ExtensionProjectInfo projectInfo, PublisherServices services) {
         super(parentShell);
@@ -161,7 +155,7 @@ public final class PublishDialog extends TitleAreaDialog {
 
         sizeText = addValueRow(area, "Размер:", "");
         shaText = addValueRow(area, "SHA-256:", "");
-        launchText = addValueRow(area, "Конфигурация запуска YAxUnit:", "");
+        launchText = addValueRow(area, "Тестовый модуль YAxUnit:", "");
 
         createLabel(area, "Статус YAxUnit:");
         gateText = new Label(area, SWT.WRAP);
@@ -400,7 +394,7 @@ public final class PublishDialog extends TitleAreaDialog {
         if (automationRunning || preparation == null) {
             return;
         }
-        startYaxUnit(false, null);
+        startSelfTest(false, null);
     }
 
     private void onBuildAndTest() {
@@ -411,7 +405,7 @@ public final class PublishDialog extends TitleAreaDialog {
         if (destination == null) {
             return;
         }
-        startYaxUnit(true, destination);
+        startSelfTest(true, destination);
     }
 
     private void onBuildOnly() {
@@ -475,94 +469,72 @@ public final class PublishDialog extends TitleAreaDialog {
         }
     }
 
-    private void startYaxUnit(boolean buildAfter, Path destination) {
-        String launchName = preparation.launchConfiguration == null
-                ? "" : preparation.launchConfiguration.trim();
-        if (launchName.isEmpty()) {
+    private void startSelfTest(boolean buildAfter, Path destination) {
+        ProjectSettings settings = services.settings().getProjectSettings(projectInfo.getProjectName());
+        String module = settings.getTestModule() == null ? "" : settings.getTestModule().trim();
+        if (module.isEmpty()) {
             MessageDialog.openWarning(getShell(), "YAxUnit",
-                    "В настройках проекта не задана конфигурация запуска YAxUnit. Откройте «Настройки…» и укажите её имя.");
+                    "В настройках проекта не задан тестовый модуль YAxUnit. Откройте «Настройки…» и укажите его.");
             return;
         }
+        String extension = settings.getTestExtension();
         if (!saveEditorsBeforeRun()) {
-            return;
-        }
-        try {
-            TestRunRecord previous = services.testRunRepository().get(projectInfo.getProjectName(), launchName);
-            automationBaselineFinishedAt = previous == null ? Long.MIN_VALUE : previous.finishedAtEpochMillis;
-            automationLaunchName = launchName;
-            automationBuildAfterTests = buildAfter;
-            automationDestination = destination;
-            automationStartedAt = System.currentTimeMillis();
-            YaxUnitLauncher.launch(launchName, new NullProgressMonitor());
-        } catch (CoreException e) {
-            MessageDialog.openError(getShell(), "YAxUnit", safeCoreMessage(e));
-            return;
-        } catch (RuntimeException e) {
-            MessageDialog.openError(getShell(), "YAxUnit",
-                    "Не удалось запустить YAxUnit: " + SecretRedactor.redact(e.getMessage() == null ? "" : e.getMessage()));
             return;
         }
         automationRunning = true;
         automationStep = STEP_TESTS;
-        automationMessage = "Выполняется YAxUnit: «" + launchName + "»…";
+        automationMessage = "Выполняется YAxUnit: «" + module + "»…";
+        automationBuildAfterTests = buildAfter;
+        automationDestination = destination;
+        automationModule = module;
         refresh();
-        scheduleYaxUnitPoll();
-    }
-
-    private void scheduleYaxUnitPoll() {
-        if (!automationRunning || automationStep != STEP_TESTS) {
-            return;
-        }
-        Shell shell = getShell();
-        if (shell == null || shell.isDisposed()) {
-            return;
-        }
-        shell.getDisplay().timerExec(600, this::pollYaxUnit);
-    }
-
-    private void pollYaxUnit() {
-        if (!automationRunning || automationStep != STEP_TESTS) {
-            return;
-        }
-        Shell shell = getShell();
-        if (shell == null || shell.isDisposed()) {
-            finishAutomation();
-            return;
-        }
-        TestRunRecord record = services.testRunRepository().get(projectInfo.getProjectName(), automationLaunchName);
-        if (record != null && record.finishedAtEpochMillis != automationBaselineFinishedAt) {
-            if (record.isSuccessful()) {
-                if (automationBuildAfterTests && automationDestination != null) {
-                    Path destination = automationDestination;
-                    automationMessage = "YAxUnit успешно завершён. Выполняется сборка .cfe…";
-                    startBuildJob(destination);
-                } else {
-                    String summary = "YAxUnit успешно завершён: пройдено " + record.passed
-                            + ", пропущено " + record.skipped + ", падений " + record.failures
-                            + ", ошибок " + record.errors + ".";
-                    finishAutomation();
-                    refresh();
-                    MessageDialog.openInformation(shell, "YAxUnit", summary);
+        final org.eclipse.swt.widgets.Display display = getShell() == null ? null : getShell().getDisplay();
+        Job job = new Job("Прогон YAxUnit") {
+            @Override
+            protected IStatus run(IProgressMonitor monitor) {
+                final YaxUnitSelfRunner.Result result;
+                try {
+                    result = new YaxUnitSelfRunner().run(projectInfo, extension, module, monitor);
+                } catch (Throwable t) {
+                    if (display != null && !display.isDisposed()) {
+                        display.asyncExec(() -> onSelfTestError(t));
+                    }
+                    return Status.OK_STATUS;
                 }
-            } else {
-                String detail = services.testGateService()
-                        .evaluate(projectInfo.getProjectName(), projectInfo.getLocation(), automationLaunchName)
-                        .getMessage();
-                finishAutomation();
-                refresh();
-                MessageDialog.openError(shell, "YAxUnit",
-                        "YAxUnit завершён с ошибками или был отменён.\n\n" + detail);
+                if (display != null && !display.isDisposed()) {
+                    display.asyncExec(() -> onSelfTestSuccess(result));
+                }
+                return Status.OK_STATUS;
             }
-            return;
-        }
-        if (System.currentTimeMillis() - automationStartedAt > AUTOMATION_TIMEOUT_MS) {
+        };
+        job.setUser(true);
+        job.schedule();
+    }
+
+    private void onSelfTestSuccess(YaxUnitSelfRunner.Result result) {
+        String module = automationModule == null ? "" : automationModule;
+        services.testRunRecorder().recordFinished(
+                projectInfo.getProjectName(),
+                projectInfo.getLocation(),
+                module,
+                new TestRunStatistics(result.passed, result.skipped, result.failures, result.errors, 0));
+        if (automationBuildAfterTests && automationDestination != null) {
+            Path destination = automationDestination;
+            automationMessage = "YAxUnit успешно завершён. Выполняется сборка .cfe…";
+            startBuildJob(destination);
+        } else {
             finishAutomation();
             refresh();
-            MessageDialog.openError(shell, "YAxUnit",
-                    "Не дождались результата YAxUnit за 20 минут. Проверьте окно запуска 1С и повторите прогон.");
-            return;
+            MessageDialog.openInformation(getShell(), "YAxUnit", "YAxUnit успешно: " + result.getMessage());
         }
-        scheduleYaxUnitPoll();
+    }
+
+    private void onSelfTestError(Throwable error) {
+        finishAutomation();
+        refresh();
+        String message = error.getMessage() == null || error.getMessage().isEmpty()
+                ? error.getClass().getSimpleName() : error.getMessage();
+        MessageDialog.openError(getShell(), "YAxUnit", SecretRedactor.redact(message));
     }
 
     private void startBuildJob(Path destination) {
@@ -632,16 +604,9 @@ public final class PublishDialog extends TitleAreaDialog {
         automationMessage = null;
         automationBuildAfterTests = false;
         automationDestination = null;
-        automationLaunchName = null;
+        automationModule = null;
     }
 
-    private static String safeCoreMessage(CoreException error) {
-        String message = error.getStatus() == null ? null : error.getStatus().getMessage();
-        if (message == null || message.isEmpty()) {
-            message = error.getMessage() == null ? "Ошибка запуска YAxUnit" : error.getMessage();
-        }
-        return SecretRedactor.redact(message);
-    }
 
     private void openSettings() {
         IProject project = projectInfo.getProject();

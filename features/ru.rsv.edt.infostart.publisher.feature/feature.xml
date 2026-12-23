@@ -6,9 +6,9 @@
       provider-name="RSV">
 
    <description>
-      Публикация готового .cfe расширения конфигурации на Инфостарт после успешного
-      YAxUnit-прогона из 1C:EDT 2026.1.3. Плагин не собирает .cfe и не изменяет
-      текст публикации; API-ссылка хранится только в Eclipse Secure Storage.
+      Публикация .cfe расширения конфигурации на Инфостарт после успешного
+      YAxUnit-прогона из 1C:EDT 2026.1.3. Плагин запускает YAxUnit, собирает .cfe
+      из проекта, проверяет файл и версию; API-ссылка хранится только в Eclipse Secure Storage.
    </description>
 
    <copyright>
@@ -19,13 +19,6 @@
       Eclipse Public License 2.0 (EPL-2.0). Полный текст — в LICENSE.txt рядом с feature.xml.
    </license>
 
-   <!--
-      Основная feature содержит только ядро и устанавливается без edt-test-runner.
-      Интеграционный fragment вынесен в отдельную feature
-      ru.rsv.edt.infostart.publisher.junit.feature: p2 не может установить fragment
-      без его хоста ru.biatech.edt.junit, а ядро должно работать и показывать
-      закрытый гейт с понятным сообщением, когда тест-раннер не установлен.
-   -->
    <plugin
          id="ru.rsv.edt.infostart.publisher"
          download-size="0"
