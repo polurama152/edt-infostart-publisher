@@ -151,8 +151,8 @@ public final class CfeProjectBuilder {
                 String state = equality == null ? "неизвестно" : equality.name();
                 throw new BuildException("Информационная база «" + infobaseName
                         + "» не синхронизирована с проектом (состояние: " + state + "). "
-                        + "Сначала выполните YAxUnit: его запуск обновляет информационную базу из проекта, "
-                        + "затем повторите сборку .cfe.");
+                        + "Нажмите «Синхронизировать ИБ» или «Прогнать YAxUnit» — он также обновляет "
+                        + "информационную базу из проекта, — затем повторите сборку .cfe.");
             }
             if (m.isCanceled()) {
                 throw new BuildException("Сборка .cfe отменена.");

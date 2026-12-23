@@ -7,9 +7,11 @@ import org.eclipse.core.runtime.preferences.IEclipsePreferences;
 import org.eclipse.core.runtime.preferences.InstanceScope;
 
 import ru.rsv.edt.infostart.publisher.core.CfeFileValidator;
+import ru.rsv.edt.infostart.publisher.core.EdtInfobaseSyncService;
 import ru.rsv.edt.infostart.publisher.core.EquinoxSecretStore;
 import ru.rsv.edt.infostart.publisher.core.ExtensionProjectService;
 import ru.rsv.edt.infostart.publisher.core.InfostartApiClient;
+import ru.rsv.edt.infostart.publisher.core.InfobaseSyncService;
 import ru.rsv.edt.infostart.publisher.core.KeyValueStore;
 import ru.rsv.edt.infostart.publisher.core.PreferencesKeyValueStore;
 import ru.rsv.edt.infostart.publisher.core.PublicationGateway;
@@ -37,11 +39,12 @@ public final class PublisherServices {
     private final ExtensionProjectService extensionProjectService;
     private final SourceFingerprint sourceFingerprint;
     private final PublicationGateway apiClient;
+    private final InfobaseSyncService infobaseSyncService;
     private final PublishCoordinator publishCoordinator;
     private final PublishCommand publishCommand;
 
     private PublisherServices(KeyValueStore store, SecretStore secrets, Clock clock,
-            PublicationGateway apiClient) {
+            PublicationGateway apiClient, InfobaseSyncService infobaseSyncService) {
         this.store = Objects.requireNonNull(store, "store");
         ProjectSettingsRepository projects = new ProjectSettingsRepository(store);
         this.settings = new PublisherSettingsService(projects, Objects.requireNonNull(secrets, "secrets"));
@@ -51,7 +54,9 @@ public final class PublisherServices {
         this.testGateService = new TestGateService(testRunRepository, sourceFingerprint);
         this.extensionProjectService = new ExtensionProjectService();
         this.apiClient = Objects.requireNonNull(apiClient, "apiClient");
-        this.publishCoordinator = new PublishCoordinator(settings, testGateService, apiClient, new CfeFileValidator(), clock);
+        this.infobaseSyncService = Objects.requireNonNull(infobaseSyncService, "infobaseSyncService");
+        this.publishCoordinator = new PublishCoordinator(settings, testGateService, apiClient,
+                new CfeFileValidator(), clock, infobaseSyncService);
         this.publishCommand = new PublishCommand(publishCoordinator);
     }
 
@@ -59,8 +64,8 @@ public final class PublisherServices {
     public static PublisherServices createDefaults() {
         IEclipsePreferences node = InstanceScope.INSTANCE.getNode(InfostartPublisherPlugin.PLUGIN_ID);
         KeyValueStore store = new PreferencesKeyValueStore(node);
-        return create(store, new EquinoxSecretStore(), Clock.systemDefaultZone(),
-                new InfostartApiClient());
+        return new PublisherServices(store, new EquinoxSecretStore(), Clock.systemDefaultZone(),
+                new InfostartApiClient(), new EdtInfobaseSyncService());
     }
 
     public static PublisherServices create(KeyValueStore store, SecretStore secrets, Clock clock) {
@@ -69,7 +74,12 @@ public final class PublisherServices {
 
     public static PublisherServices create(KeyValueStore store, SecretStore secrets,
             Clock clock, PublicationGateway apiClient) {
-        return new PublisherServices(store, secrets, clock, apiClient);
+        return create(store, secrets, clock, apiClient, InfobaseSyncService.UNKNOWN);
+    }
+
+    public static PublisherServices create(KeyValueStore store, SecretStore secrets,
+            Clock clock, PublicationGateway apiClient, InfobaseSyncService infobaseSyncService) {
+        return new PublisherServices(store, secrets, clock, apiClient, infobaseSyncService);
     }
 
     public KeyValueStore store() {
@@ -102,6 +112,10 @@ public final class PublisherServices {
 
     public PublicationGateway publicationGateway() {
         return apiClient;
+    }
+
+    public InfobaseSyncService infobaseSyncService() {
+        return infobaseSyncService;
     }
 
     public PublishCoordinator coordinator() {

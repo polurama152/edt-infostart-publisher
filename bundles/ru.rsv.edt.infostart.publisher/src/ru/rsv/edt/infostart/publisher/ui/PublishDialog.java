@@ -56,6 +56,7 @@ public final class PublishDialog extends TitleAreaDialog {
     private static final int STEP_IDLE = 0;
     private static final int STEP_TESTS = 1;
     private static final int STEP_BUILD = 2;
+    private static final int STEP_SYNC = 3;
     private final ExtensionProjectInfo projectInfo;
     private final PublisherServices services;
     private PublishPreparation preparation;
@@ -81,6 +82,7 @@ public final class PublishDialog extends TitleAreaDialog {
     private Button testButton;
     private Button buildButton;
     private Button buildTestButton;
+    private Button syncButton;
 
     // Состояние автоматизации «прогнать YAxUnit / собрать .cfe» из диалога.
     private boolean automationRunning;
@@ -168,7 +170,7 @@ public final class PublishDialog extends TitleAreaDialog {
         workflowData.horizontalSpan = 2;
         workflowData.verticalIndent = 4;
         workflowRow.setLayoutData(workflowData);
-        GridLayout workflowLayout = new GridLayout(3, false);
+        GridLayout workflowLayout = new GridLayout(4, false);
         workflowLayout.marginWidth = 0;
         workflowLayout.marginHeight = 0;
         workflowRow.setLayout(workflowLayout);
@@ -186,6 +188,11 @@ public final class PublishDialog extends TitleAreaDialog {
         buildButton.setToolTipText("Собрать .cfe из проекта через привязанную информационную базу. "
                 + "Успешный YAxUnit-прогон для сборки не обязателен");
         buildButton.addListener(SWT.Selection, event -> onBuildOnly());
+        syncButton = new Button(workflowRow, SWT.PUSH);
+        syncButton.setText("Синхронизировать ИБ");
+        syncButton.setToolTipText("Обновить привязанную информационную базу из проекта. "
+                + "То же самое делает «Прогнать YAxUnit» перед запуском тестов");
+        syncButton.addListener(SWT.Selection, event -> onSyncInfobase());
 
         staleWarningText = new Label(area, SWT.WRAP);
         GridData warnData = new GridData(SWT.FILL, SWT.TOP, true, false);
@@ -322,6 +329,9 @@ public final class PublishDialog extends TitleAreaDialog {
             if (buildButton != null) {
                 buildButton.setEnabled(idle);
             }
+            if (syncButton != null) {
+                syncButton.setEnabled(idle && prep.infobaseSync != null && prep.infobaseSync.isNotSynchronized());
+            }
             if (publishButton != null) {
                 publishButton.setEnabled(idle && prep.ready);
             }
@@ -422,6 +432,54 @@ public final class PublishDialog extends TitleAreaDialog {
         automationBuildAfterTests = false;
         automationDestination = null;
         startBuildJob(destination);
+    }
+
+    private void onSyncInfobase() {
+        if (automationRunning || preparation == null || services.infobaseSyncService() == null) {
+            return;
+        }
+        if (!saveEditorsBeforeRun()) {
+            return;
+        }
+        automationRunning = true;
+        automationStep = STEP_SYNC;
+        automationMessage = "Синхронизация информационной базы из проекта…";
+        refresh();
+        final org.eclipse.swt.widgets.Display display = getShell() == null ? null : getShell().getDisplay();
+        Job job = new Job("Синхронизация ИБ Infostart Publisher") {
+            @Override
+            protected IStatus run(IProgressMonitor monitor) {
+                try {
+                    services.infobaseSyncService().synchronize(projectInfo, monitor);
+                } catch (Throwable t) {
+                    if (display != null && !display.isDisposed()) {
+                        display.asyncExec(() -> onSyncError(t));
+                    }
+                    return Status.OK_STATUS;
+                }
+                if (display != null && !display.isDisposed()) {
+                    display.asyncExec(() -> onSyncFinished());
+                }
+                return Status.OK_STATUS;
+            }
+        };
+        job.setUser(true);
+        job.schedule();
+    }
+
+    private void onSyncFinished() {
+        finishAutomation();
+        refresh();
+        MessageDialog.openInformation(getShell(), "Синхронизация ИБ",
+                "Информационная база обновлена из проекта. Теперь можно собрать .cfe.");
+    }
+
+    private void onSyncError(Throwable error) {
+        finishAutomation();
+        refresh();
+        String message = error.getMessage() == null || error.getMessage().isEmpty()
+                ? error.getClass().getSimpleName() : error.getMessage();
+        MessageDialog.openError(getShell(), "Синхронизация ИБ", SecretRedactor.redact(message));
     }
 
     private Path chooseBuildDestination() {

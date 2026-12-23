@@ -21,6 +21,8 @@ public final class PublishPreparation {
     public final String cfePathText;
     public final CfeFileInfo cfeFile;
     public final GateResult gate;
+    /** Состояние синхронизации привязанной ИБ с проектом (проверка EDT). */
+    public final InfobaseSyncInfo infobaseSync;
     public final boolean ready;
     public final List<String> blockers;
     public final boolean repeatVersion;
@@ -30,7 +32,8 @@ public final class PublishPreparation {
 
     public PublishPreparation(String projectName, Path projectPath, String extensionName, String version,
             String targetName, List<String> targetNames, String launchConfiguration, String cfePathText,
-            CfeFileInfo cfeFile, GateResult gate, List<String> blockers, LastPublished lastPublished,
+            CfeFileInfo cfeFile, GateResult gate, InfobaseSyncInfo infobaseSync, List<String> blockers,
+            LastPublished lastPublished,
             String staleCfeWarning, String apiUrlMasked) {
         this.projectName = projectName;
         this.projectPath = projectPath;
@@ -42,6 +45,7 @@ public final class PublishPreparation {
         this.cfePathText = cfePathText;
         this.cfeFile = cfeFile;
         this.gate = gate;
+        this.infobaseSync = infobaseSync;
         this.blockers = Collections.unmodifiableList(new ArrayList<>(blockers == null ? List.of() : blockers));
         this.ready = this.blockers.isEmpty();
         this.lastPublished = lastPublished;

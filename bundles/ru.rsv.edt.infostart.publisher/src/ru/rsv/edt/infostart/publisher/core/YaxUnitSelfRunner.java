@@ -208,7 +208,7 @@ public final class YaxUnitSelfRunner {
             if (sync.getEqualityState(project, infobase) == InfobaseEqualityState.EQUAL) {
                 return;
             }
-            IStatus status = sync.updateInfobase(project, infobase, new SilentUpdateCallback(), true, monitor);
+            IStatus status = sync.updateInfobase(project, infobase, new SilentInfobaseUpdateCallback(), true, monitor);
             if (status != null && !status.isOK()) {
                 throw new SelfTestException("Обновление ИБ завершилось ошибкой: " + status.getMessage());
             }
@@ -479,21 +479,4 @@ public final class YaxUnitSelfRunner {
         return message == null || message.isEmpty() ? current.getClass().getSimpleName() : message;
     }
 
-    /** Молчаливый callback: подтверждаем изменение структуры и отдаём приоритет проекту. */
-    private static final class SilentUpdateCallback implements IInfobaseUpdateCallback {
-        @Override
-        public InfobaseConflictResolution resolveInfobaseChanges(IProject project, InfobaseReference infobase,
-                Set<EObject> changedLocal, Set<EObject> changedRemote, Set<String> changedProperties,
-                IInfobaseConfigurationChange change, IInfobaseUpdateConflictResolver resolver,
-                IInfobaseUpdateConflictResolver.IConflictResolveAssist assist,
-                IInfobaseSynchronizationFlow flow, IProgressMonitor monitor) {
-            return new InfobaseConflictResolution(InfobaseConflictResolutionResult.OVERRIDDEN);
-        }
-
-        @Override
-        public boolean onConfirm(IProject project, InfobaseReference infobase,
-                List<IDbStructureChange> changes, IProgressMonitor monitor) {
-            return true;
-        }
-    }
 }

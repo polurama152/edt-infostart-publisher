@@ -24,14 +24,17 @@ public final class PublishCoordinator {
     private final PublicationGateway apiClient;
     private final CfeFileValidator cfeValidator;
     private final Clock clock;
+    private final InfobaseSyncService infobaseSyncService;
 
     public PublishCoordinator(PublisherSettingsService settings, TestGateService gateService,
-            PublicationGateway apiClient, CfeFileValidator cfeValidator, Clock clock) {
+            PublicationGateway apiClient, CfeFileValidator cfeValidator, Clock clock,
+            InfobaseSyncService infobaseSyncService) {
         this.settings = Objects.requireNonNull(settings, "settings");
         this.gateService = Objects.requireNonNull(gateService, "gateService");
         this.apiClient = Objects.requireNonNull(apiClient, "apiClient");
         this.cfeValidator = Objects.requireNonNull(cfeValidator, "cfeValidator");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.infobaseSyncService = Objects.requireNonNull(infobaseSyncService, "infobaseSyncService");
     }
 
     /**
@@ -48,6 +51,10 @@ public final class PublishCoordinator {
         }
 
         List<String> blockers = new ArrayList<>();
+        InfobaseSyncInfo infobaseSync = infobaseSyncService.check(project);
+        if (infobaseSync.isNotSynchronized()) {
+            blockers.add(infobaseSync.notSynchronizedMessage());
+        }
         String version = project.getVersion() == null ? "" : project.getVersion().trim();
         if (version.isEmpty()) {
             blockers.add("Версия расширения не заполнена в src/Configuration/Configuration.mdo. Публикация невозможна.");
@@ -119,7 +126,7 @@ public final class PublishCoordinator {
 
         LastPublished lastPublished = targetName == null ? null : settings.getLastPublished(projectName, targetName);
         return new PublishPreparation(projectName, project.getLocation(), project.getExtensionName(), version,
-                targetName, targetNames, launchConfiguration, cfePathText, cfeFile, gate, blockers,
+                targetName, targetNames, launchConfiguration, cfePathText, cfeFile, gate, infobaseSync, blockers,
                 lastPublished, staleWarning, apiUrlMasked);
     }
 

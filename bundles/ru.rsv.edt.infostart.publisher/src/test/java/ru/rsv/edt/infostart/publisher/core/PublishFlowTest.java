@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.eclipse.core.runtime.IProgressMonitor;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -322,6 +323,31 @@ public class PublishFlowTest {
         assertEquals(1, gateway.calls.size());
     }
 
+    @Test
+    public void notSynchronizedInfobaseBlocksPublishAndMentionsSyncButtonAndYAxUnit() throws Exception {
+        StubSyncService sync = new StubSyncService();
+        sync.info = InfobaseSyncInfo.notSynchronized("УТ11", "NOT_EQUAL");
+        services = PublisherServices.create(kv, secrets, CLOCK, gateway, sync);
+        configureProject();
+
+        PublishPreparation prep = services.coordinator().prepare(info);
+        assertFalse(prep.ready);
+        assertTrue(prep.infobaseSync.isNotSynchronized());
+        String text = prep.blockersText();
+        assertTrue(text, text.contains("УТ11"));
+        assertTrue(text, text.contains("не синхронизирована"));
+        assertTrue(text, text.contains("Синхронизировать ИБ"));
+        assertTrue(text, text.contains("Прогнать YAxUnit"));
+        assertEquals(PublishOutcome.Status.BLOCKED,
+                services.publishCommand().run(info, new Prompter()).getStatus());
+        assertEquals(0, gateway.calls.size());
+
+        // Синхронизация снимает блокер, после чего публикация снова доступна.
+        services.infobaseSyncService().synchronize(info, null);
+        assertEquals(1, sync.syncCalls);
+        assertTrue(services.coordinator().prepare(info).ready);
+    }
+
     // ---------------------------------------------------------------- successful path / cancel
 
     @Test
@@ -553,6 +579,22 @@ public class PublishFlowTest {
                 this.version = version;
                 this.file = file;
             }
+        }
+    }
+
+    private static final class StubSyncService implements InfobaseSyncService {
+        InfobaseSyncInfo info = InfobaseSyncInfo.unknown("тест");
+        int syncCalls;
+
+        @Override
+        public InfobaseSyncInfo check(ExtensionProjectInfo projectInfo) {
+            return info;
+        }
+
+        @Override
+        public void synchronize(ExtensionProjectInfo projectInfo, IProgressMonitor monitor) {
+            syncCalls++;
+            info = InfobaseSyncInfo.synchronizedState(info.infobaseName, "EQUAL");
         }
     }
 
