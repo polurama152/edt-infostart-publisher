@@ -44,11 +44,6 @@ public final class PublishCoordinator {
         Objects.requireNonNull(project, "project");
         String projectName = project.getProjectName();
         ProjectSettings projectSettings = settings.getProjectSettings(projectName);
-        List<String> targetNames = projectSettings.getTargets();
-        String targetName = projectSettings.getActiveTarget();
-        if (targetName != null && !targetNames.contains(targetName)) {
-            targetName = null;
-        }
 
         List<String> blockers = new ArrayList<>();
         InfobaseSyncInfo infobaseSync = infobaseSyncService.check(project);
@@ -61,23 +56,17 @@ public final class PublishCoordinator {
         }
 
         String apiUrlMasked = null;
-        if (targetNames.isEmpty()) {
-            blockers.add("Не настроена цель публикации. Откройте свойства проекта → Infostart Publisher и добавьте цель с API-ссылкой.");
-        } else if (targetName == null) {
-            blockers.add("Не выбрана активная цель публикации. Укажите её в свойствах проекта → Infostart Publisher.");
-        } else {
-            try {
-                ApiUrl apiUrl = settings.getApiUrl(projectName, targetName);
-                if (apiUrl == null) {
-                    blockers.add("Для цели «" + targetName + "» не сохранена API-ссылка. Сохраните её в свойствах проекта → Infostart Publisher.");
-                } else {
-                    apiUrlMasked = apiUrl.masked();
-                }
-            } catch (SecretStorageException e) {
-                blockers.add("Публикация невозможна: " + safe(e.getMessage()));
-            } catch (SettingsException e) {
-                blockers.add("Публикация невозможна: " + safe(e.getMessage()));
+        try {
+            ApiUrl apiUrl = settings.getApiUrl(projectName);
+            if (apiUrl == null) {
+                blockers.add("Не сохранена API-ссылка публикации. Откройте свойства проекта → Infostart Publisher и укажите её.");
+            } else {
+                apiUrlMasked = apiUrl.masked();
             }
+        } catch (SecretStorageException e) {
+            blockers.add("Публикация невозможна: " + safe(e.getMessage()));
+        } catch (SettingsException e) {
+            blockers.add("Публикация невозможна: " + safe(e.getMessage()));
         }
 
         String launchConfiguration = projectSettings.getTestModule() == null
@@ -124,9 +113,9 @@ public final class PublishCoordinator {
             }
         }
 
-        LastPublished lastPublished = targetName == null ? null : settings.getLastPublished(projectName, targetName);
+        LastPublished lastPublished = settings.getLastPublished(projectName);
         return new PublishPreparation(projectName, project.getLocation(), project.getExtensionName(), version,
-                targetName, targetNames, launchConfiguration, cfePathText, cfeFile, gate, infobaseSync, blockers,
+                launchConfiguration, cfePathText, cfeFile, gate, infobaseSync, blockers,
                 lastPublished, staleWarning, apiUrlMasked);
     }
 
@@ -148,13 +137,13 @@ public final class PublishCoordinator {
 
         ApiUrl apiUrl;
         try {
-            apiUrl = settings.getApiUrl(project.getProjectName(), fresh.targetName);
+            apiUrl = settings.getApiUrl(project.getProjectName());
         } catch (RuntimeException e) {
             return PublishOutcome.failure(fresh, null, safe(e.getMessage()));
         }
         if (apiUrl == null) {
             return PublishOutcome.failure(fresh, null,
-                    "Для выбранной цели не сохранена API-ссылка. Публикация не выполнялась.");
+                    "Не сохранена API-ссылка публикации. Публикация не выполнялась.");
         }
 
         PublishResult rawResult = apiClient.publish(apiUrl, fresh.version, fresh.cfeFile.getPath());
@@ -168,9 +157,9 @@ public final class PublishCoordinator {
         }
 
         String message = "Публикация выполнена: файл «" + fresh.cfeFile.getFileName() + "», версия " + fresh.version
-                + ", цель «" + fresh.targetName + "». " + result.getMessage();
+                + ". " + result.getMessage();
         try {
-            settings.recordPublished(project.getProjectName(), fresh.targetName, fresh.version, clock.millis());
+            settings.recordPublished(project.getProjectName(), fresh.version, clock.millis());
         } catch (RuntimeException e) {
             // Файл уже опубликован; сообщаем о проблеме сохранения локальной отметки, но не врём об ошибке API.
             message = message + " Внимание: не удалось сохранить последнюю версию в настройках: " + safe(e.getMessage());

@@ -38,12 +38,9 @@ import ru.rsv.edt.infostart.publisher.PublisherServices;
 public class PublishFlowTest {
 
     private static final String PROJECT = "УТ11.ТестовоеРасширение";
-    private static final String TARGET = "Тестовая публикация";
-    private static final String SECOND_TARGET = "Вторая цель";
     private static final String LAUNCH = "YAxUnit: Расширение";
     private static final String VERSION = "1.0.13.0";
     private static final String SECRET_URL = "https://api.example.test/update/SECRET-TOKEN-123?token=TOP-SECRET-456";
-    private static final String SECOND_SECRET_URL = "https://api.example.test/update/SECOND-TOKEN-789";
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-19T12:00:00Z"), ZoneId.of("Europe/Moscow"));
     private static final long FIXED_TIME = 1_800_000_000_000L;
 
@@ -82,8 +79,8 @@ public class PublishFlowTest {
     }
 
     private void configureProject() {
-        services.settings().addTarget(PROJECT, TARGET, SECRET_URL);
-        services.settings().setYaxunitFilter(PROJECT, "Тест_Расширение", LAUNCH);
+        services.settings().setApiUrl(PROJECT, SECRET_URL);
+        services.settings().setTestModule(PROJECT, LAUNCH);
         services.settings().setCfePath(PROJECT, cfeFile.toString());
         recordGreen();
     }
@@ -122,8 +119,6 @@ public class PublishFlowTest {
         assertEquals(PROJECT, prep.projectName);
         assertEquals("Тест_Расширение", prep.extensionName);
         assertEquals(VERSION, prep.version);
-        assertEquals(TARGET, prep.targetName);
-        assertEquals(List.of(TARGET), prep.targetNames);
         assertEquals(LAUNCH, prep.launchConfiguration);
         assertNotNull(prep.cfeFile);
         assertEquals(cfeFile.toAbsolutePath().normalize(), prep.cfeFile.getPath().toAbsolutePath().normalize());
@@ -136,14 +131,14 @@ public class PublishFlowTest {
     }
 
     @Test
-    public void withoutTargetPreparationIsBlockedWithClearMessage() {
-        services.settings().setYaxunitFilter(PROJECT, "Тест_Расширение", LAUNCH);
+    public void withoutApiUrlPreparationIsBlockedWithClearMessage() {
+        services.settings().setTestModule(PROJECT, LAUNCH);
         services.settings().setCfePath(PROJECT, cfeFile.toString());
         recordGreen();
         PublishPreparation prep = services.coordinator().prepare(info);
 
         assertFalse(prep.ready);
-        assertTrue(prep.blockersText().contains("Не настроена цель публикации"));
+        assertTrue(prep.blockersText().contains("Не сохранена API-ссылка публикации"));
         Prompter prompter = new Prompter();
         PublishOutcome outcome = services.publishCommand().run(info, prompter);
         assertEquals(PublishOutcome.Status.BLOCKED, outcome.getStatus());
@@ -154,11 +149,11 @@ public class PublishFlowTest {
 
     @Test
     public void blockedPreparationListsAllReasons() {
-        // Ни цели, ни файла — это блокирующие проверки. Закрытый YAxUnit-гейт блокером не является.
+        // Ни API-ссылки, ни файла — это блокирующие проверки. Закрытый YAxUnit-гейт блокером не является.
         PublishPreparation prep = services.coordinator().prepare(info);
         assertFalse(prep.ready);
         String text = prep.blockersText();
-        assertTrue(text, text.contains("Не настроена цель публикации"));
+        assertTrue(text, text.contains("Не сохранена API-ссылка публикации"));
         assertTrue(text, text.contains("Файл .cfe не выбран"));
         assertFalse(text, text.contains("YAxUnit"));
         assertFalse(prep.gate.isOpen());
@@ -256,26 +251,6 @@ public class PublishFlowTest {
     }
 
     @Test
-    public void activeTargetIsUsedAndRemovedTargetIsUnavailable() {
-        configureProject();
-        services.settings().addTarget(PROJECT, SECOND_TARGET, SECOND_SECRET_URL);
-        services.settings().setActiveTarget(PROJECT, SECOND_TARGET);
-        PublishPreparation prep = services.coordinator().prepare(info);
-        assertEquals(SECOND_TARGET, prep.targetName);
-        assertEquals("https://api.example.test/…", prep.apiUrlMasked);
-
-        gateway.defaultResponse = PublishResult.success(200, "ok");
-        assertEquals(PublishOutcome.Status.SUCCESS, services.publishCommand().run(info, new Prompter()).getStatus());
-        assertEquals(SECOND_SECRET_URL, gateway.calls.get(0).apiUrl.toUri().toString());
-
-        services.settings().removeTarget(PROJECT, SECOND_TARGET);
-        PublishPreparation afterRemoval = services.coordinator().prepare(info);
-        assertEquals(TARGET, afterRemoval.targetName);
-        assertEquals(1, afterRemoval.targetNames.size());
-        assertFalse(afterRemoval.targetNames.contains(SECOND_TARGET));
-    }
-
-    @Test
     public void sourceChangeClosesGateButPublishRequiresConfirmation() throws Exception {
         configureProject();
         Files.write(moduleFile, "Процедура Тест() Сообщить(1); КонецПроцедуры".getBytes(StandardCharsets.UTF_8));
@@ -302,7 +277,7 @@ public class PublishFlowTest {
 
     @Test
     public void publishWithoutConfiguredTestsRequiresConfirmation() {
-        services.settings().addTarget(PROJECT, TARGET, SECRET_URL);
+        services.settings().setApiUrl(PROJECT, SECRET_URL);
         services.settings().setCfePath(PROJECT, cfeFile.toString());
         // Тестовый модуль не задан, прогона нет: гейт закрыт, но публикация не заблокирована.
         gateway.defaultResponse = PublishResult.success(200, "ok");
@@ -372,13 +347,11 @@ public class PublishFlowTest {
         assertEquals(cfeFile.toAbsolutePath().normalize(), call.file.toAbsolutePath().normalize());
         assertEquals(SECRET_URL, call.apiUrl.toUri().toString());
 
-        LastPublished last = services.settings().getLastPublished(PROJECT, TARGET);
+        LastPublished last = services.settings().getLastPublished(PROJECT);
         assertNotNull(last);
         assertEquals(VERSION, last.getVersion());
         assertEquals(CLOCK.millis(), last.getPublishedAtEpochMillis());
         assertTrue(outcome.getMessage().contains(VERSION));
-        assertTrue(outcome.getMessage().contains(TARGET));
-
         // Плагин отправляет только выбранный файл и не меняет исходники/.cfe.
         assertEquals("файл .cfe не должен изменяться", cfeBefore, sha256(cfeFile));
         assertEquals("исходники проекта не должны изменяться", before, projectSnapshot());
@@ -400,7 +373,7 @@ public class PublishFlowTest {
         assertEquals(0, prompter.successCalls);
         assertEquals(0, prompter.failureCalls);
         assertEquals(0, gateway.calls.size());
-        assertNull(services.settings().getLastPublished(PROJECT, TARGET));
+        assertNull(services.settings().getLastPublished(PROJECT));
     }
 
     // ---------------------------------------------------------------- repeat version
@@ -412,7 +385,7 @@ public class PublishFlowTest {
         PublishOutcome first = services.publishCommand().run(info, new Prompter());
         assertEquals(PublishOutcome.Status.SUCCESS, first.getStatus());
         assertEquals(1, gateway.calls.size());
-        LastPublished afterFirst = services.settings().getLastPublished(PROJECT, TARGET);
+        LastPublished afterFirst = services.settings().getLastPublished(PROJECT);
 
         // Повтор той же версии: подготовка видит совпадение.
         PublishPreparation prep = services.coordinator().prepare(info);
@@ -428,7 +401,7 @@ public class PublishFlowTest {
         assertEquals(1, decline.confirmRepeatCalls);
         assertEquals("повторного запроса при отказе быть не должно", 1, gateway.calls.size());
         assertEquals(afterFirst.getPublishedAtEpochMillis(),
-                services.settings().getLastPublished(PROJECT, TARGET).getPublishedAtEpochMillis());
+                services.settings().getLastPublished(PROJECT).getPublishedAtEpochMillis());
 
         // Согласие на повтор — второй запрос и обновление времени.
         Prompter confirm = new Prompter();
@@ -456,7 +429,7 @@ public class PublishFlowTest {
     @Test
     public void newVersionDoesNotRequireRepeatConfirmation() {
         configureProject();
-        services.settings().recordPublished(PROJECT, TARGET, "1.0.12.0", 123L);
+        services.settings().recordPublished(PROJECT, "1.0.12.0", 123L);
         PublishPreparation prep = services.coordinator().prepare(info);
         assertFalse(prep.repeatVersion);
         assertEquals("1.0.12.0", prep.lastPublished.getVersion());
@@ -484,7 +457,7 @@ public class PublishFlowTest {
         assertEquals(1, prompter.failureCalls);
         assertEquals(0, prompter.successCalls);
         assertTrue(prompter.lastFailure.contains("HTTP 500"));
-        assertNull("версия не должна считаться опубликованной", services.settings().getLastPublished(PROJECT, TARGET));
+        assertNull("версия не должна считаться опубликованной", services.settings().getLastPublished(PROJECT));
     }
 
     @Test
@@ -495,7 +468,7 @@ public class PublishFlowTest {
         PublishOutcome outcome = services.publishCommand().run(info, prompter);
         assertEquals(PublishOutcome.Status.FAILURE, outcome.getStatus());
         assertEquals(1, prompter.failureCalls);
-        assertNull(services.settings().getLastPublished(PROJECT, TARGET));
+        assertNull(services.settings().getLastPublished(PROJECT));
         assertEquals(1, gateway.calls.size());
     }
 
@@ -504,7 +477,7 @@ public class PublishFlowTest {
         configureProject();
         gateway.defaultResponse = PublishResult.success(200, "ok");
         services.coordinator().publish(info, true);
-        LastPublished previous = services.settings().getLastPublished(PROJECT, TARGET);
+        LastPublished previous = services.settings().getLastPublished(PROJECT);
 
         // Меняем версию проекта на новую, но API отвечает ошибкой.
         ExtensionProjectInfo newer = new ExtensionProjectInfo(null, PROJECT, "Тест_Расширение", "1.0.14.0", projectDir);
@@ -512,7 +485,7 @@ public class PublishFlowTest {
         PublishOutcome outcome = services.coordinator().publish(newer, true);
 
         assertEquals(PublishOutcome.Status.FAILURE, outcome.getStatus());
-        LastPublished after = services.settings().getLastPublished(PROJECT, TARGET);
+        LastPublished after = services.settings().getLastPublished(PROJECT);
         assertEquals("ошибочная публикация не должна затирать последнюю успешную версию", previous.getVersion(), after.getVersion());
         assertEquals(previous.getPublishedAtEpochMillis(), after.getPublishedAtEpochMillis());
     }
@@ -553,7 +526,7 @@ public class PublishFlowTest {
         assertFalse(preferences.contains("api.example.test"));
         assertFalse(preferences.contains(SECRET_URL));
         assertFalse(prompter.lastSuccess.contains("SECRET"));
-        assertTrue(secrets.contains(PROJECT, TARGET));
+        assertTrue(secrets.snapshot().containsValue(SECRET_URL));
     }
 
     // ---------------------------------------------------------------- helpers

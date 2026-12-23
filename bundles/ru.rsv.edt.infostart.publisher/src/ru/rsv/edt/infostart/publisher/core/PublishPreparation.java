@@ -6,7 +6,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Снимок состояния публикации для диалога: проект, версия, цель, файл .cfe, гейт YAxUnit
+ * Снимок состояния публикации для диалога: проект, версия, файл .cfe, гейт YAxUnit
  * и полный список причин, по которым публикация сейчас недоступна.
  */
 public final class PublishPreparation {
@@ -15,8 +15,6 @@ public final class PublishPreparation {
     public final Path projectPath;
     public final String extensionName;
     public final String version;
-    public final String targetName;
-    public final List<String> targetNames;
     public final String launchConfiguration;
     public final String cfePathText;
     public final CfeFileInfo cfeFile;
@@ -31,7 +29,7 @@ public final class PublishPreparation {
     public final String apiUrlMasked;
 
     public PublishPreparation(String projectName, Path projectPath, String extensionName, String version,
-            String targetName, List<String> targetNames, String launchConfiguration, String cfePathText,
+            String launchConfiguration, String cfePathText,
             CfeFileInfo cfeFile, GateResult gate, InfobaseSyncInfo infobaseSync, List<String> blockers,
             LastPublished lastPublished,
             String staleCfeWarning, String apiUrlMasked) {
@@ -39,8 +37,6 @@ public final class PublishPreparation {
         this.projectPath = projectPath;
         this.extensionName = extensionName;
         this.version = version;
-        this.targetName = targetName;
-        this.targetNames = Collections.unmodifiableList(new ArrayList<>(targetNames == null ? List.of() : targetNames));
         this.launchConfiguration = launchConfiguration;
         this.cfePathText = cfePathText;
         this.cfeFile = cfeFile;

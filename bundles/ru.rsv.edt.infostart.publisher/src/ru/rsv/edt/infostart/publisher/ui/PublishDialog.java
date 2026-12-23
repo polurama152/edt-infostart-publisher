@@ -6,7 +6,6 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
 import java.util.Locale;
 
 import org.eclipse.core.resources.IProject;
@@ -23,7 +22,6 @@ import org.eclipse.swt.graphics.Cursor;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
-import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.FileDialog;
@@ -66,7 +64,6 @@ public final class PublishDialog extends TitleAreaDialog {
 
     private Text extensionText;
     private Text versionText;
-    private Combo targetCombo;
     private Text apiMaskedText;
     private Text fileText;
     private Text sizeText;
@@ -121,23 +118,15 @@ public final class PublishDialog extends TitleAreaDialog {
         extensionText = addValueRow(area, "Расширение:", "");
         versionText = addValueRow(area, "Версия:", "");
 
-        createLabel(area, "Цель публикации:");
-        Composite targetRow = new Composite(area, SWT.NONE);
-        targetRow.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-        GridLayout targetLayout = new GridLayout(2, false);
-        targetLayout.marginWidth = 0;
-        targetLayout.marginHeight = 0;
-        targetRow.setLayout(targetLayout);
-        targetCombo = new Combo(targetRow, SWT.DROP_DOWN | SWT.READ_ONLY);
-        targetCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-        targetCombo.addListener(SWT.Selection, event -> {
-            if (!refreshing) {
-                onTargetSelected();
-            }
-        });
-        settingsButton = new Button(targetRow, SWT.PUSH);
+        Composite settingsRow = new Composite(area, SWT.NONE);
+        settingsRow.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        GridLayout settingsLayout = new GridLayout(1, false);
+        settingsLayout.marginWidth = 0;
+        settingsLayout.marginHeight = 0;
+        settingsRow.setLayout(settingsLayout);
+        settingsButton = new Button(settingsRow, SWT.PUSH);
         settingsButton.setText("Настройки…");
-        settingsButton.setToolTipText("Открыть свойства проекта → Infostart Publisher (цели, API-ссылка, .cfe, конфигурация YAxUnit)");
+        settingsButton.setToolTipText("Открыть свойства проекта → Infostart Publisher (API-ссылка, .cfe, тестовый модуль YAxUnit)");
         settingsButton.addListener(SWT.Selection, event -> openSettings());
 
         apiMaskedText = addValueRow(area, "API-ссылка:", "");
@@ -285,16 +274,6 @@ public final class PublishDialog extends TitleAreaDialog {
             PublishPreparation prep = preparation;
             extensionText.setText(prep.extensionName);
             versionText.setText(prep.version);
-            String[] names = prep.targetNames.toArray(new String[0]);
-            if (!Arrays.equals(targetCombo.getItems(), names)) {
-                targetCombo.setItems(names);
-            }
-            if (prep.targetName == null) {
-                targetCombo.deselectAll();
-            } else {
-                targetCombo.setText(prep.targetName);
-            }
-            targetCombo.setEnabled(names.length > 0 && !automationRunning);
             apiMaskedText.setText(prep.apiUrlMasked == null ? "—" : prep.apiUrlMasked);
             fileText.setText(prep.cfePathText.isEmpty() ? "— файл не выбран —" : prep.cfePathText);
             fileText.setToolTipText(prep.cfePathText);
@@ -307,7 +286,7 @@ public final class PublishDialog extends TitleAreaDialog {
                     prep.gate.isOpen() ? SWT.COLOR_DARK_GREEN : SWT.COLOR_DARK_RED));
             staleWarningText.setText(prep.staleCfeWarning == null ? "" : prep.staleCfeWarning);
             repeatVersionText.setText(prep.repeatVersion
-                    ? "Версия " + prep.version + " уже успешно публиковалась для цели «" + prep.targetName + "»"
+                    ? "Версия " + prep.version + " уже успешно публиковалась"
                             + (prep.lastPublished == null ? "" : " (" + DATE.format(Instant.ofEpochMilli(
                                     prep.lastPublished.getPublishedAtEpochMillis())) + ")")
                             + ". Потребуется отдельное подтверждение повторной публикации."
@@ -354,22 +333,6 @@ public final class PublishDialog extends TitleAreaDialog {
         } finally {
             refreshing = false;
         }
-    }
-
-    private void onTargetSelected() {
-        if (preparation == null) {
-            return;
-        }
-        String selected = targetCombo.getText();
-        if (selected == null || selected.isEmpty()) {
-            return;
-        }
-        try {
-            services.settings().setActiveTarget(projectInfo.getProjectName(), selected);
-        } catch (RuntimeException e) {
-            MessageDialog.openError(getShell(), "Infostart Publisher", safe(e));
-        }
-        refresh();
     }
 
     private void chooseCfeFile() {
@@ -538,7 +501,7 @@ public final class PublishDialog extends TitleAreaDialog {
                     "В настройках проекта не задан тестовый модуль YAxUnit. Откройте «Настройки…» и укажите его.");
             return;
         }
-        String extension = settings.getTestExtension();
+        String extension = null;
         if (!saveEditorsBeforeRun()) {
             return;
         }
@@ -726,7 +689,7 @@ public final class PublishDialog extends TitleAreaDialog {
         public boolean confirmPublish(PublishPreparation prep) {
             return MessageDialog.openConfirm(getShell(), "Подтверждение публикации",
                     "Отправить файл «" + prep.cfeFile.getFileName() + "» версии " + prep.version
-                            + " на цель «" + prep.targetName + "»?\n\n"
+                            + "?\n\n"
                             + "Проект: " + prep.projectName + "\n"
                             + "Расширение: " + prep.extensionName + "\n"
                             + "Размер файла: " + prep.cfeFile.getSize() + " байт\n"
@@ -748,7 +711,7 @@ public final class PublishDialog extends TitleAreaDialog {
             String when = prep.lastPublished == null ? ""
                     : " " + DATE.format(Instant.ofEpochMilli(prep.lastPublished.getPublishedAtEpochMillis()));
             return MessageDialog.openQuestion(getShell(), "Повторная публикация версии",
-                    "Версия " + prep.version + " уже успешно публиковалась для цели «" + prep.targetName + "»" + when
+                    "Версия " + prep.version + " уже успешно публиковалась" + when
                             + ".\n\nПовторить публикацию этой же версии?");
         }
 

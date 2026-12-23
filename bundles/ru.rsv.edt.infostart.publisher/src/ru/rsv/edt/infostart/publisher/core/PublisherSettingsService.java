@@ -1,18 +1,19 @@
 package ru.rsv.edt.infostart.publisher.core;
 
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /**
- * Настройки публикации проекта: цели (имя + секретная API-ссылка), активная цель,
- * путь к .cfe, имя конфигурации запуска YAxUnit и последняя успешная версия.
+ * Настройки публикации проекта: одна публикация (секретная API-ссылка, путь к .cfe,
+ * тестовый модуль YAxUnit) и последняя успешно опубликованная версия.
  *
  * <p>Несекретные данные — в {@link ProjectSettingsRepository} (workspace preferences),
- * API-ссылки — только в {@link SecretStore} (Eclipse Secure Storage). Сервис не пишет
+ * API-ссылка — только в {@link SecretStore} (Eclipse Secure Storage). Сервис не пишет
  * API-ссылку в журналы и в сообщения об ошибках.</p>
  */
 public final class PublisherSettingsService {
+
+    /** Резервное имя «цели» в Secure Storage для единственной публикации (совместимо с API SecretStore). */
+    private static final String SINGLE_TARGET = "\u0000publication";
 
     private final ProjectSettingsRepository projects;
     private final SecretStore secrets;
@@ -23,159 +24,106 @@ public final class PublisherSettingsService {
     }
 
     public ProjectSettings getProjectSettings(String projectName) {
-        return projects.load(projectName);
-    }
-
-    public List<String> getTargets(String projectName) {
-        return projects.load(projectName).getTargets();
-    }
-
-    public String getActiveTarget(String projectName) {
-        return projects.load(projectName).getActiveTarget();
-    }
-
-    public void setActiveTarget(String projectName, String targetName) {
-        ProjectSettings settings = projects.load(projectName);
-        if (targetName == null || !settings.getTargets().contains(targetName)) {
-            throw new SettingsException("Цель публикации не найдена в настройках проекта.");
-        }
-        settings.setActiveTargetValue(targetName);
-        projects.save(projectName, settings);
+        return load(projectName);
     }
 
     public void setCfePath(String projectName, String path) {
-        ProjectSettings settings = projects.load(projectName);
+        ProjectSettings settings = load(projectName);
         settings.setCfePathValue(path == null ? null : path.trim());
         projects.save(projectName, settings);
     }
 
     /**
-     * Настройки запуска YAxUnit: имя расширения (метаданные) и тестовый модуль.
-     * Оба поля необязательны: без тестового модуля кнопки запуска YAxUnit отключены,
-     * но публикация файла без прогона тестов (после подтверждения) доступна.
+     * Тестовый модуль YAxUnit. Необязателен: пустое значение сохраняется как {@code null},
+     * при этом отключаются только кнопки запуска тестов.
      */
-    public void setYaxunitFilter(String projectName, String extensionName, String moduleName) {
-        ProjectSettings settings = projects.load(projectName);
-        settings.setTestExtensionValue(extensionName == null ? null : extensionName.trim());
+    public void setTestModule(String projectName, String moduleName) {
+        ProjectSettings settings = load(projectName);
         String module = moduleName == null ? "" : moduleName.trim();
         settings.setTestModuleValue(module.isEmpty() ? null : module);
         projects.save(projectName, settings);
     }
 
     /**
-     * Добавляет цель. Сначала валидирует имя и HTTPS-ссылку, затем сохраняет ссылку
-     * в защищённом хранилище и только после успеха — имя цели в preferences.
+     * Сохраняет API-ссылку единственной публикации. Сначала валидирует HTTPS-ссылку, затем
+     * пишет её в защищённое хранилище. Пустое значение удаляет сохранённую ссылку.
      */
-    public void addTarget(String projectName, String name, String apiUrl) {
-        String targetName = requireName(name);
-        ApiUrl url = ApiUrl.parse(apiUrl);
-        ProjectSettings settings = projects.load(projectName);
-        if (settings.getTargets().contains(targetName)) {
-            throw new SettingsException("Цель с именем «" + targetName + "» уже существует.");
-        }
-        secrets.put(projectName, targetName, url.toUri().toString());
-        settings.targetsMutable().add(targetName);
-        if (settings.getActiveTarget() == null || !settings.getTargets().contains(settings.getActiveTarget())) {
-            settings.setActiveTargetValue(targetName);
-        }
-        projects.save(projectName, settings);
-    }
-
-    /**
-     * Изменяет существующую цель: переименование и/или новую API-ссылку.
-     * Активная цель и последняя опубликованная версия переносятся на новое имя.
-     */
-    public void updateTarget(String projectName, String oldName, String newName, String apiUrl) {
-        String targetName = requireName(newName);
-        ApiUrl url = ApiUrl.parse(apiUrl);
-        ProjectSettings settings = projects.load(projectName);
-        if (oldName == null || !settings.getTargets().contains(oldName)) {
-            throw new SettingsException("Изменяемая цель публикации не найдена.");
-        }
-        boolean renamed = !oldName.equals(targetName);
-        if (renamed && settings.getTargets().contains(targetName)) {
-            throw new SettingsException("Цель с именем «" + targetName + "» уже существует.");
-        }
-        secrets.put(projectName, targetName, url.toUri().toString());
-        if (!renamed) {
-            projects.save(projectName, settings);
+    public void setApiUrl(String projectName, String apiUrl) {
+        if (apiUrl == null || apiUrl.trim().isEmpty()) {
+            secrets.remove(projectName, SINGLE_TARGET);
             return;
         }
-        secrets.remove(projectName, oldName);
-
-        List<String> targets = settings.targetsMutable();
-        int index = targets.indexOf(oldName);
-        targets.set(index, targetName);
-        if (oldName.equals(settings.getActiveTarget())) {
-            settings.setActiveTargetValue(targetName);
-        }
-        Map<String, LastPublished> last = settings.lastPublishedMutable();
-        LastPublished lastPublished = last.remove(oldName);
-        if (lastPublished != null) {
-            last.put(targetName, lastPublished);
-        }
-        projects.save(projectName, settings);
+        ApiUrl url = ApiUrl.parse(apiUrl);
+        secrets.put(projectName, SINGLE_TARGET, url.toUri().toString());
     }
 
     /**
-     * Удаляет цель, её секрет и запись о последней версии. Если активная цель удалена,
-     * активной становится первая оставшаяся (или ни одна).
-     */
-    public void removeTarget(String projectName, String name) {
-        ProjectSettings settings = projects.load(projectName);
-        if (name == null || !settings.getTargets().contains(name)) {
-            throw new SettingsException("Удаляемая цель публикации не найдена.");
-        }
-        secrets.remove(projectName, name);
-        settings.targetsMutable().remove(name);
-        settings.lastPublishedMutable().remove(name);
-        if (name.equals(settings.getActiveTarget())) {
-            List<String> remaining = settings.getTargets();
-            settings.setActiveTargetValue(remaining.isEmpty() ? null : remaining.get(0));
-        }
-        projects.save(projectName, settings);
-    }
-
-    /**
-     * @return API-ссылка цели или {@code null}, если ссылка для неё не сохранена
+     * @return API-ссылка единственной публикации или {@code null}, если она не сохранена
      * @throws SecretStorageException если защищённое хранилище недоступно
      */
-    public ApiUrl getApiUrl(String projectName, String targetName) {
-        String raw = secrets.get(projectName, targetName);
+    public ApiUrl getApiUrl(String projectName) {
+        migrateLegacy(projectName);
+        String raw = secrets.get(projectName, SINGLE_TARGET);
         if (raw == null || raw.trim().isEmpty()) {
             return null;
         }
         try {
             return ApiUrl.parse(raw);
         } catch (InvalidApiUrlException e) {
-            throw new SettingsException("Сохранённая API-ссылка цели недействительна: " + e.getMessage());
+            throw new SettingsException("Сохранённая API-ссылка недействительна: " + e.getMessage());
         }
     }
 
-    public LastPublished getLastPublished(String projectName, String targetName) {
-        return projects.load(projectName).getLastPublished(targetName);
+    public LastPublished getLastPublished(String projectName) {
+        return load(projectName).getLastPublished();
     }
 
-    /**
-     * Сохраняет версию и время успешной публикации. Вызывается только после истинного SUCCESS.
-     */
-    public void recordPublished(String projectName, String targetName, String version, long epochMillis) {
-        ProjectSettings settings = projects.load(projectName);
-        if (targetName == null || !settings.getTargets().contains(targetName)) {
-            throw new SettingsException("Цель публикации не найдена в настройках проекта.");
-        }
-        settings.setLastPublishedValue(targetName, new LastPublished(version, epochMillis));
+    /** Сохраняет версию и время успешной публикации. Вызывается только после истинного SUCCESS. */
+    public void recordPublished(String projectName, String version, long epochMillis) {
+        ProjectSettings settings = load(projectName);
+        settings.setLastPublishedValue(new LastPublished(version, epochMillis));
         projects.save(projectName, settings);
     }
 
-    private static String requireName(String name) {
-        String trimmed = name == null ? "" : name.trim();
-        if (trimmed.isEmpty()) {
-            throw new SettingsException("Не задано имя цели публикации.");
+    private ProjectSettings load(String projectName) {
+        migrateLegacy(projectName);
+        return projects.load(projectName);
+    }
+
+    /**
+     * Одноразовая миграция настроек версии 1 (несколько целей) в версию 2 (одна публикация):
+     * сохраняются путь к .cfe и тестовый модуль, из активной цели переносятся API-ссылка и
+     * последняя опубликованная версия.
+     */
+    private void migrateLegacy(String projectName) {
+        ProjectSettingsRepository.LegacySettings legacy = projects.readLegacy(projectName);
+        if (legacy == null || legacy.targets == null || legacy.targets.isEmpty()) {
+            return;
         }
-        if (trimmed.length() > 200) {
-            throw new SettingsException("Имя цели публикации слишком длинное (максимум 200 символов).");
+        String active = legacy.activeTarget != null && legacy.targets.contains(legacy.activeTarget)
+                ? legacy.activeTarget : legacy.targets.get(0);
+
+        ProjectSettings settings = projects.load(projectName);
+        if (settings.getCfePath() == null && legacy.cfePath != null) {
+            settings.setCfePathValue(legacy.cfePath);
         }
-        return trimmed;
+        if (settings.getTestModule() == null && legacy.testModule != null) {
+            settings.setTestModuleValue(legacy.testModule);
+        }
+        if (settings.getLastPublished() == null && legacy.lastPublished != null
+                && legacy.lastPublished.get(active) != null) {
+            settings.setLastPublishedValue(legacy.lastPublished.get(active));
+        }
+        projects.save(projectName, settings);
+
+        try {
+            String secret = secrets.get(projectName, active);
+            if (secret != null && !secret.trim().isEmpty()) {
+                secrets.put(projectName, SINGLE_TARGET, secret);
+            }
+        } catch (SecretStorageException ignored) {
+            // секрет недоступен — оставим как есть; пользователь введёт ссылку повторно
+        }
+        projects.clearLegacy(projectName);
     }
 }
