@@ -82,7 +82,7 @@ public class TestGateServiceTest {
     public void missingTestModuleClosesGate() {
         for (String launch : new String[] {null, "", "   "}) {
             GateResult result = gate.evaluate(PROJECT, projectDir, launch);
-            assertEquals(GateStatus.LAUNCH_CONFIG_NOT_SET, result.getStatus());
+            assertEquals(GateStatus.TEST_MODULE_NOT_SET, result.getStatus());
             assertTrue(result.getMessage().contains("Не задан тестовый модуль YAxUnit"));
         }
     }

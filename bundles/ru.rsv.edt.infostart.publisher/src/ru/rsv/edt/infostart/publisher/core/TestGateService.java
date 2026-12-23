@@ -29,7 +29,7 @@ public final class TestGateService {
     public GateResult evaluate(String projectName, Path projectPath, String requiredModule) {
         String module = requiredModule == null ? "" : requiredModule.trim();
         if (module.isEmpty()) {
-            return GateResult.closed(GateStatus.LAUNCH_CONFIG_NOT_SET,
+            return GateResult.closed(GateStatus.TEST_MODULE_NOT_SET,
                     "Не задан тестовый модуль YAxUnit в настройках проекта «" + projectName
                             + "». Укажите его в свойствах проекта → Infostart Publisher.");
         }

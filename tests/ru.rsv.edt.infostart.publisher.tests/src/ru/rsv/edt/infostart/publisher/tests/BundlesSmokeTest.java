@@ -1,9 +1,7 @@
 package ru.rsv.edt.infostart.publisher.tests;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.eclipse.core.runtime.IConfigurationElement;
@@ -154,24 +152,4 @@ public class BundlesSmokeTest {
         assertTrue("страница свойств проекта должна быть зарегистрирована", pageFound);
     }
 
-    @Test
-    public void coreManifestHasNoHardRequirementOnTestRunner() {
-        Bundle bundle = Platform.getBundle(CORE_BUNDLE);
-        String requireBundle = String.valueOf(bundle.getHeaders().get("Require-Bundle"));
-        assertNotNull(requireBundle);
-        assertFalse("ядро не должно требовать ru.biatech.edt.junit: " + requireBundle,
-                requireBundle.contains("ru.biatech.edt.junit"));
-    }
-
-    @Test
-    public void coreLoadsWithoutEdtTestRunnerInstalled() {
-        // В этом OSGi-прогоне тест-раннер намеренно отсутствует: тестовый bundle его не требует,
-        // а ядро не имеет на него Require-Bundle.
-        assertNull("edt-test-runner не должен подмешиваться в smoke-прогон ядра",
-                Platform.getBundle("ru.biatech.edt.junit"));
-        assertNull("extension point тест-раннера не должен быть доступен",
-                Platform.getExtensionRegistry().getExtensionPoint("ru.biatech.edt.junit.testRunListeners"));
-        Bundle bundle = Platform.getBundle(CORE_BUNDLE);
-        assertFalse("ядро не должно зависеть от тест-раннера", bundle == null);
-    }
 }

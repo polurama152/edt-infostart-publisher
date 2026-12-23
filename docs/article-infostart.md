@@ -105,6 +105,5 @@ Vanessa Automation не входит в автоматический гейт: �
 - Репозиторий: <https://github.com/polurama152/edt-infostart-publisher>
 - Релизы: <https://github.com/polurama152/edt-infostart-publisher/releases>
 - История версий: <https://github.com/polurama152/edt-infostart-publisher/blob/main/CHANGELOG.md>
-- Подробный журнал проверок: <https://github.com/polurama152/edt-infostart-publisher/blob/main/docs/verification.md>
 
 Плагин распространяется под EPL-2.0. Присылайте замечания и предложения через Issues в репозитории.

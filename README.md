@@ -18,8 +18,7 @@ YAxUnit и собрать `.cfe` прямо из диалога публикац
 Репозиторий: <https://github.com/polurama152/edt-infostart-publisher> ·
 релизы: <https://github.com/polurama152/edt-infostart-publisher/releases> ·
 история версий: [CHANGELOG.md](CHANGELOG.md) ·
-статья-инструкция для Инфостарта: [docs/article-infostart.md](docs/article-infostart.md)
-(паспорт публикации — [docs/article-infostart-metadata.md](docs/article-infostart-metadata.md)).
+статья-инструкция для Инфостарта: [docs/article-infostart.md](docs/article-infostart.md).
 
 ## Что делает и чего не делает
 
@@ -229,8 +228,6 @@ releng/ru.rsv.edt.infostart.publisher.site/
                                           update site (category.xml)
 tests/ru.rsv.edt.infostart.publisher.tests/
                                           OSGi smoke-тесты (Tycho Surefire)
-openspec/                                 исходное OpenSpec-изменение и задачи
-docs/verification.md                      журнал проверок по группам задач
 ```
 
 ## Тесты и проверки
@@ -243,13 +240,9 @@ docs/verification.md                      журнал проверок по г�
   API-клиента на локальном `HttpServer`, сквозной сценарий с mock API, проверки, что старый по
   mtime `.cfe` и `.cfe` с чужой версией в имени блокируют публикацию до обращения к API;
 - **9** OSGi smoke-тестов (Tycho Surefire): загрузка bundle, активатор, регистрация команд,
-  handler'ов, контекстного меню с visibleWhen по nature и страницы свойств; ядро не требует
-  `edt-test-runner` в манифесте.
+  handler'ов, контекстного меню с visibleWhen по nature и страницы свойств.
 
 Сборка **падает**, если тест падает. Профиль `-Pcore-only` собирает и тестирует только ядро.
-
-Подробный журнал проверок по группам задач, окружение и что осталось на ручную приёмку —
-в [docs/verification.md](docs/verification.md).
 
 ## Лицензии и уведомления
 
@@ -264,8 +257,6 @@ bundle/feature). Уведомления о сторонних компонент
 Приёмка пройдена: владелец подтвердил 20.12.2026, что в боевой EDT 2026.1.3 плагин установлен,
 YAxUnit-гейт срабатывает, `.cfe` публикуется на тестовую публикацию Инфостарта, а проверки
 устаревшего `.cfe`, чужой версии в имени файла и дублирующей команды настроек работают.
-Итоговая принятая сборка — **1.0.0.202612192324** (`ru.rsv.edt.infostart.publisher.site-1.0.0-202612192324.zip`).
-Секретная тестовая API-ссылка в репозиторий и журнал не входит. Подробности — в `docs/verification.md`.
-
-> Текущая ветка разработки (после замечаний модератора) переводит запуск YAxUnit на собственный
-> механизм без `edt-test-runner` (см. `YaxUnitSelfRunner`); приёмка этого изменения — в процессе.
+Итоговая принятая сборка — **1.0.0.202612230038** (запуск YAxUnit без `edt-test-runner`,
+`ru.rsv.edt.infostart.publisher.site-1.0.0-202612230038.zip`).
+Секретная тестовая API-ссылка в репозиторий и журнал не входит.

@@ -64,7 +64,7 @@ import com.google.gson.JsonObject;
 import ru.rsv.edt.infostart.publisher.InfostartPublisherPlugin;
 
 /**
- * Прототип самостоятельного запуска YAxUnit без edt-test-runner:
+ * Самостоятельный запуск YAxUnit без edt-test-runner:
  * обновляет привязанную ИБ из проекта, запускает 1С с параметром
  * {@code RunUnitTests=<xUnitParams.json>} и читает сформированный jUnit-отчёт.
  *
@@ -151,7 +151,7 @@ public final class YaxUnitSelfRunner {
             throw new SelfTestException("Не удалось подготовить каталог для YAxUnit: " + workDir, e);
         }
 
-        m.beginTask("Прогон YAxUnit (прототип)", 100);
+        m.beginTask("Прогон YAxUnit", 100);
         try {
             IProject parentProject = findParentProject(project);
             InfobaseReference infobase = findAssociatedInfobase(parentProject);
