@@ -173,10 +173,12 @@ public final class ProjectSettingsPage extends PropertyPage {
                 + "Можно оставить пустым — тогда возьмётся имя расширения проекта.");
 
         Label modLabel = new Label(group, SWT.NONE);
-        modLabel.setText("Тестовый модуль YAxUnit:");
+        modLabel.setText("Тестовый модуль YAxUnit (необязательно):");
         testModuleText = new Text(group, SWT.BORDER | SWT.SINGLE);
         testModuleText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-        testModuleText.setToolTipText("Имя общего модуля, в котором зарегистрированы тесты YAxUnit (ИсполняемыеСценарии).");
+        testModuleText.setToolTipText("Имя общего модуля, в котором зарегистрированы тесты YAxUnit (ИсполняемыеСценарии). "
+                + "Необязательно: нужно только для кнопок «Прогнать YAxUnit» и «Собрать .cfe и проверить»; "
+                + "для публикации без прогона тестов поле можно не заполнять.");
 
         Label cfeLabel = new Label(group, SWT.NONE);
         cfeLabel.setText("Готовый файл .cfe:");

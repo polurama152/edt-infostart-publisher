@@ -301,7 +301,7 @@ public final class PublishDialog extends TitleAreaDialog {
             sizeText.setText(prep.cfeFile == null ? "—"
                     : formatSize(prep.cfeFile.getSize()) + " (" + prep.cfeFile.getSize() + " байт)");
             shaText.setText(prep.cfeFile == null ? "—" : prep.cfeFile.getSha256());
-            launchText.setText(prep.launchConfiguration.isEmpty() ? "— не задана —" : prep.launchConfiguration);
+            launchText.setText(prep.launchConfiguration.isEmpty() ? "— не задан —" : prep.launchConfiguration);
             gateText.setText(prep.gate.getMessage());
             gateText.setForeground(getShell().getDisplay().getSystemColor(
                     prep.gate.isOpen() ? SWT.COLOR_DARK_GREEN : SWT.COLOR_DARK_RED));

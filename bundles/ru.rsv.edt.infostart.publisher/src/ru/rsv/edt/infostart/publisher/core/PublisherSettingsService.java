@@ -50,18 +50,15 @@ public final class PublisherSettingsService {
     }
 
     /**
-     * Настройки запуска YAxUnit без edt-test-runner: имя расширения (метаданные)
-     * и тестовый модуль. Модуль обязателен; расширение может быть пустым — тогда
-     * берётся имя расширения из модели проекта.
+     * Настройки запуска YAxUnit: имя расширения (метаданные) и тестовый модуль.
+     * Оба поля необязательны: без тестового модуля кнопки запуска YAxUnit отключены,
+     * но публикация файла без прогона тестов (после подтверждения) доступна.
      */
     public void setYaxunitFilter(String projectName, String extensionName, String moduleName) {
         ProjectSettings settings = projects.load(projectName);
         settings.setTestExtensionValue(extensionName == null ? null : extensionName.trim());
         String module = moduleName == null ? "" : moduleName.trim();
-        if (module.isEmpty()) {
-            throw new SettingsException("Не задан тестовый модуль YAxUnit.");
-        }
-        settings.setTestModuleValue(module);
+        settings.setTestModuleValue(module.isEmpty() ? null : module);
         projects.save(projectName, settings);
     }
 

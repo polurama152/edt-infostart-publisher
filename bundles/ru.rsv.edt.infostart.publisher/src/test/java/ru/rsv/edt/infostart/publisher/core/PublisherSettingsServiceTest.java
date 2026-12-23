@@ -189,6 +189,16 @@ public class PublisherSettingsServiceTest {
     }
 
     @Test
+    public void testModuleIsOptionalAndCanBeCleared() {
+        service.setYaxunitFilter(PROJECT, "Тест_Расширение", "рсв_Тесты");
+        service.setYaxunitFilter(PROJECT, "", "   ");
+
+        ProjectSettings restored = service.getProjectSettings(PROJECT);
+        assertNull("пустой тестовый модуль должен сохраняться как null", restored.getTestModule());
+        assertEquals("", restored.getTestExtension());
+    }
+
+    @Test
     public void secretIsNotWrittenIntoProjectFilesOrLogs() throws IOException {
         Path projectDir = tmp.newFolder("project").toPath();
         Files.write(projectDir.resolve("пометка.txt"), "без секретов".getBytes(StandardCharsets.UTF_8));
