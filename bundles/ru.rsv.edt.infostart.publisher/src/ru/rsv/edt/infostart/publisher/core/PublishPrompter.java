@@ -9,6 +9,12 @@ public interface PublishPrompter {
     /** Первое подтверждение отправки файла. false — отмена без запроса к API. */
     boolean confirmPublish(PublishPreparation preparation);
 
+    /**
+     * Отдельное подтверждение отправки без открытого YAxUnit-гейта (прогона не было,
+     * он устарел или завершился с ошибками). false — отмена без запроса к API.
+     */
+    boolean confirmWithoutTests(PublishPreparation preparation);
+
     /** Отдельное подтверждение при совпадении версии с последней успешно опубликованной. */
     boolean confirmRepeatVersion(PublishPreparation preparation);
 

@@ -153,13 +153,14 @@ public class PublishFlowTest {
 
     @Test
     public void blockedPreparationListsAllReasons() {
-        // Ни цели, ни конфигурации запуска, ни файла, ни прогона.
+        // Ни цели, ни файла — это блокирующие проверки. Закрытый YAxUnit-гейт блокером не является.
         PublishPreparation prep = services.coordinator().prepare(info);
         assertFalse(prep.ready);
         String text = prep.blockersText();
         assertTrue(text, text.contains("Не настроена цель публикации"));
-        assertTrue(text, text.contains("Не задан тестовый модуль YAxUnit"));
         assertTrue(text, text.contains("Файл .cfe не выбран"));
+        assertFalse(text, text.contains("YAxUnit"));
+        assertFalse(prep.gate.isOpen());
     }
 
     @Test
@@ -274,15 +275,51 @@ public class PublishFlowTest {
     }
 
     @Test
-    public void sourceChangeAfterGreenRunBlocksCommand() throws Exception {
+    public void sourceChangeClosesGateButPublishRequiresConfirmation() throws Exception {
         configureProject();
         Files.write(moduleFile, "Процедура Тест() Сообщить(1); КонецПроцедуры".getBytes(StandardCharsets.UTF_8));
-        Prompter prompter = new Prompter();
-        PublishOutcome outcome = services.publishCommand().run(info, prompter);
-        assertEquals(PublishOutcome.Status.BLOCKED, outcome.getStatus());
-        assertTrue(prompter.lastBlocked.contains("изменились"));
-        assertEquals(0, prompter.confirmPublishCalls);
+
+        PublishPreparation prep = services.coordinator().prepare(info);
+        assertTrue("закрытый гейт не должен блокировать публикацию", prep.ready);
+        assertFalse(prep.gate.isOpen());
+
+        gateway.defaultResponse = PublishResult.success(200, "ok");
+        Prompter decline = new Prompter();
+        decline.confirmWithoutTests = false;
+        PublishOutcome declined = services.publishCommand().run(info, decline);
+        assertEquals(PublishOutcome.Status.CANCELLED, declined.getStatus());
+        assertEquals(1, decline.confirmPublishCalls);
+        assertEquals(1, decline.confirmWithoutTestsCalls);
         assertEquals(0, gateway.calls.size());
+
+        Prompter accept = new Prompter();
+        PublishOutcome accepted = services.publishCommand().run(info, accept);
+        assertEquals(PublishOutcome.Status.SUCCESS, accepted.getStatus());
+        assertEquals(1, accept.confirmWithoutTestsCalls);
+        assertEquals(1, gateway.calls.size());
+    }
+
+    @Test
+    public void publishWithoutConfiguredTestsRequiresConfirmation() {
+        services.settings().addTarget(PROJECT, TARGET, SECRET_URL);
+        services.settings().setCfePath(PROJECT, cfeFile.toString());
+        // Тестовый модуль не задан, прогона нет: гейт закрыт, но публикация не заблокирована.
+        gateway.defaultResponse = PublishResult.success(200, "ok");
+        PublishPreparation prep = services.coordinator().prepare(info);
+        assertTrue(prep.ready);
+        assertFalse(prep.gate.isOpen());
+
+        Prompter decline = new Prompter();
+        decline.confirmWithoutTests = false;
+        assertEquals(PublishOutcome.Status.CANCELLED,
+                services.publishCommand().run(info, decline).getStatus());
+        assertEquals(0, gateway.calls.size());
+
+        Prompter accept = new Prompter();
+        PublishOutcome outcome = services.publishCommand().run(info, accept);
+        assertEquals(PublishOutcome.Status.SUCCESS, outcome.getStatus());
+        assertEquals(1, accept.confirmWithoutTestsCalls);
+        assertEquals(1, gateway.calls.size());
     }
 
     // ---------------------------------------------------------------- successful path / cancel
@@ -521,8 +558,10 @@ public class PublishFlowTest {
 
     private static final class Prompter implements PublishPrompter {
         boolean confirmPublish = true;
+        boolean confirmWithoutTests = true;
         boolean confirmRepeat = true;
         int confirmPublishCalls;
+        int confirmWithoutTestsCalls;
         int confirmRepeatCalls;
         int blockedCalls;
         int successCalls;
@@ -535,6 +574,12 @@ public class PublishFlowTest {
         public boolean confirmPublish(PublishPreparation preparation) {
             confirmPublishCalls++;
             return confirmPublish;
+        }
+
+        @Override
+        public boolean confirmWithoutTests(PublishPreparation preparation) {
+            confirmWithoutTestsCalls++;
+            return confirmWithoutTests;
         }
 
         @Override

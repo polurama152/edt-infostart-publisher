@@ -26,12 +26,16 @@ public final class PublishCommand {
         if (!prompter.confirmPublish(preparation)) {
             return PublishOutcome.cancelled(preparation, "Публикация отменена пользователем. Запрос к API не отправлялся.");
         }
+        if (!preparation.gate.isOpen() && !prompter.confirmWithoutTests(preparation)) {
+            return PublishOutcome.cancelled(preparation,
+                    "Публикация без успешного YAxUnit-прогона отменена пользователем. Запрос к API не отправлялся.");
+        }
         if (preparation.repeatVersion && !prompter.confirmRepeatVersion(preparation)) {
             return PublishOutcome.cancelled(preparation,
                     "Повторная публикация версии отменена пользователем. Запрос к API не отправлялся.");
         }
 
-        // coordinator.publish повторно перепроверяет версию/файл/гейт и делает не более одного POST.
+        // coordinator.publish повторно перепроверяет версию/файл и делает не более одного POST.
         PublishOutcome outcome = coordinator.publish(project, true);
         if (outcome.getStatus() == PublishOutcome.Status.SUCCESS) {
             prompter.showSuccess(outcome);

@@ -175,16 +175,16 @@ public final class PublishDialog extends TitleAreaDialog {
         buildTestButton = new Button(workflowRow, SWT.PUSH);
         buildTestButton.setText("Собрать .cfe и проверить");
         buildTestButton.setToolTipText("Прогнать YAxUnit, затем собрать .cfe из проекта через синхронизированную информационную базу "
-                + "(EDT обновляет её при запуске YAxUnit) и выбрать собранный файл");
+                + "(плагин обновляет её перед запуском YAxUnit) и выбрать собранный файл");
         buildTestButton.addListener(SWT.Selection, event -> onBuildAndTest());
         testButton = new Button(workflowRow, SWT.PUSH);
         testButton.setText("Прогнать YAxUnit");
-        testButton.setToolTipText("Запустить сохранённую конфигурацию запуска YAxUnit из настроек проекта; статус обновится автоматически");
+        testButton.setToolTipText("Запустить YAxUnit для тестового модуля из настроек проекта; статус обновится автоматически");
         testButton.addListener(SWT.Selection, event -> onRunYaxUnit());
         buildButton = new Button(workflowRow, SWT.PUSH);
         buildButton.setText("Собрать .cfe");
-        buildButton.setToolTipText("Собрать .cfe из проекта через информационную базу. Доступно после успешного YAxUnit-прогона, "
-                + "когда исходники не менялись");
+        buildButton.setToolTipText("Собрать .cfe из проекта через привязанную информационную базу. "
+                + "Успешный YAxUnit-прогон для сборки не обязателен");
         buildButton.addListener(SWT.Selection, event -> onBuildOnly());
 
         staleWarningText = new Label(area, SWT.WRAP);
@@ -320,7 +320,7 @@ public final class PublishDialog extends TitleAreaDialog {
                 buildTestButton.setEnabled(idle && !prep.launchConfiguration.isEmpty());
             }
             if (buildButton != null) {
-                buildButton.setEnabled(idle && prep.gate.isOpen());
+                buildButton.setEnabled(idle);
             }
             if (publishButton != null) {
                 publishButton.setEnabled(idle && prep.ready);
@@ -331,9 +331,12 @@ public final class PublishDialog extends TitleAreaDialog {
             if (automationRunning) {
                 setMessage(automationMessage == null ? "Выполняется операция…" : automationMessage,
                         IMessageProvider.INFORMATION);
-            } else if (prep.ready) {
+            } else if (prep.ready && prep.gate.isOpen()) {
                 setMessage("Все проверки пройдены. Нажмите «Опубликовать» для подтверждения отправки.",
                         IMessageProvider.INFORMATION);
+            } else if (prep.ready) {
+                setMessage("Проверки файла пройдены. YAxUnit-гейт не открыт — при публикации потребуется "
+                        + "отдельное подтверждение.", IMessageProvider.WARNING);
             } else {
                 setMessage("Публикация заблокирована: " + (prep.blockers.isEmpty() ? "проверки не пройдены"
                         : prep.blockers.get(0)), IMessageProvider.WARNING);
@@ -409,7 +412,7 @@ public final class PublishDialog extends TitleAreaDialog {
     }
 
     private void onBuildOnly() {
-        if (automationRunning || preparation == null || !preparation.gate.isOpen()) {
+        if (automationRunning || preparation == null) {
             return;
         }
         Path destination = chooseBuildDestination();
@@ -671,6 +674,15 @@ public final class PublishDialog extends TitleAreaDialog {
                             + "Размер файла: " + prep.cfeFile.getSize() + " байт\n"
                             + "API-ссылка: " + (prep.apiUrlMasked == null ? "—" : prep.apiUrlMasked) + "\n\n"
                             + "Текст статьи, заголовок, анонс, ключевые слова и состав файлов публикации не изменяются.");
+        }
+
+        @Override
+        public boolean confirmWithoutTests(PublishPreparation prep) {
+            String reason = prep.gate == null || prep.gate.getMessage() == null
+                    ? "" : "\n\n" + prep.gate.getMessage();
+            return MessageDialog.openQuestion(getShell(), "Публикация без YAxUnit",
+                    "YAxUnit-гейт не открыт: успешного свежего прогона тестов нет." + reason
+                            + "\n\nОпубликовать файл без проверки YAxUnit?");
         }
 
         @Override

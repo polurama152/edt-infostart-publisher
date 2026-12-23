@@ -75,10 +75,9 @@ public final class PublishCoordinator {
 
         String launchConfiguration = projectSettings.getTestModule() == null
                 ? "" : projectSettings.getTestModule().trim();
+        // Состояние YAxUnit-гейта больше не блокирует публикацию: оно показывается в диалоге,
+        // а при закрытом гейте PublishCommand запрашивает отдельное подтверждение.
         GateResult gate = gateService.evaluate(projectName, project.getLocation(), launchConfiguration);
-        if (!gate.isOpen()) {
-            blockers.add(gate.getMessage());
-        }
 
         String cfePathText = projectSettings.getCfePath() == null ? "" : projectSettings.getCfePath().trim();
         CfeFileInfo cfeFile = null;
@@ -125,8 +124,8 @@ public final class PublishCoordinator {
     }
 
     /**
-     * Отправляет файл. Перед отправкой заново перечитывает и перепроверяет настройки, версию,
-     * .cfe и гейт (между открытием диалога и нажатием кнопки состояние могло измениться).
+     * Отправляет файл. Перед отправкой заново перечитывает и перепроверяет настройки, версию
+     * и .cfe (между открытием диалога и нажатием кнопки состояние могло измениться).
      *
      * @param repeatVersionConfirmed отдельное подтверждение повторной публикации уже выпущенной версии
      */
