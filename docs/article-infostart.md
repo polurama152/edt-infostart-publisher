@@ -36,7 +36,7 @@
 
 ## Установка
 
-1. Скачать update-site zip: <https://github.com/polurama152/edt-infostart-publisher/releases>.
+1. Скачать архив с плагином: <https://github.com/polurama152/edt-infostart-publisher/releases>.
 2. EDT: **Справка → Установить новое ПО… → Добавить… → Архив…** → выбрать zip.
 3. Отметить **Infostart Publisher** → Next → Finish → перезапуск EDT.
 
@@ -83,3 +83,7 @@
 - История версий: <https://github.com/polurama152/edt-infostart-publisher/blob/main/CHANGELOG.md>
 
 Лицензия: EPL-2.0.
+
+Планирую предложить Инфостарту расширить API. Если появятся новые методы, буду выпускать обновления
+плагина, чтобы хранить статью и метаданные публикации в проекте EDT и отправлять их на infostart.ru
+прямо из среды разработки.
