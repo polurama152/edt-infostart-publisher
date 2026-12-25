@@ -128,6 +128,15 @@ public final class YaxUnitSelfRunner {
 
     public Result run(ExtensionProjectInfo projectInfo, String extensionName, String moduleName,
             IProgressMonitor monitor) throws SelfTestException {
+        return run(projectInfo, extensionName, moduleName, null, monitor);
+    }
+
+    /**
+     * @param preferredInfobaseName имя ИБ, выбранной в настройках проекта
+     *                              ({@code null} — автоопределение по привязке)
+     */
+    public Result run(ExtensionProjectInfo projectInfo, String extensionName, String moduleName,
+            String preferredInfobaseName, IProgressMonitor monitor) throws SelfTestException {
         if (projectInfo == null) {
             throw new SelfTestException("Не переданы данные проекта.");
         }
@@ -157,7 +166,7 @@ public final class YaxUnitSelfRunner {
             IProject parentProject = findParentProject(project);
             InfobaseReference infobase;
             try {
-                infobase = InfobaseResolver.resolve(project, parentProject);
+                infobase = InfobaseResolver.resolve(project, parentProject, preferredInfobaseName);
             } catch (InfobaseResolver.ResolutionException e) {
                 throw new SelfTestException(e.getMessage(), e);
             }

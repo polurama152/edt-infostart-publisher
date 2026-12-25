@@ -29,9 +29,9 @@ import ru.rsv.edt.infostart.publisher.InfostartPublisherPlugin;
 public final class EdtInfobaseSyncService implements InfobaseSyncService {
 
     @Override
-    public InfobaseSyncInfo check(ExtensionProjectInfo projectInfo) {
+    public InfobaseSyncInfo check(ExtensionProjectInfo projectInfo, String preferredInfobaseName) {
         try {
-            SyncContext context = resolve(projectInfo);
+            SyncContext context = resolve(projectInfo, preferredInfobaseName);
             InfobaseEqualityState state = context.sync.getEqualityState(context.project, context.infobase);
             String name = context.infobaseName();
             if (state == InfobaseEqualityState.EQUAL) {
@@ -44,10 +44,11 @@ public final class EdtInfobaseSyncService implements InfobaseSyncService {
     }
 
     @Override
-    public void synchronize(ExtensionProjectInfo projectInfo, IProgressMonitor monitor)
+    public void synchronize(ExtensionProjectInfo projectInfo, String preferredInfobaseName,
+            IProgressMonitor monitor)
             throws InfobaseSyncException {
         try {
-            SyncContext context = resolve(projectInfo);
+            SyncContext context = resolve(projectInfo, preferredInfobaseName);
             InfobaseEqualityState state = context.sync.getEqualityState(context.project, context.infobase);
             if (state == InfobaseEqualityState.EQUAL) {
                 return;
@@ -66,7 +67,8 @@ public final class EdtInfobaseSyncService implements InfobaseSyncService {
         }
     }
 
-    private SyncContext resolve(ExtensionProjectInfo projectInfo) throws InfobaseSyncException {
+    private SyncContext resolve(ExtensionProjectInfo projectInfo, String preferredInfobaseName)
+            throws InfobaseSyncException {
         if (projectInfo == null) {
             throw new InfobaseSyncException("Не переданы данные проекта.");
         }
@@ -77,7 +79,7 @@ public final class EdtInfobaseSyncService implements InfobaseSyncService {
         IProject parentProject = findParentProject(project);
         InfobaseReference infobase;
         try {
-            infobase = InfobaseResolver.resolve(project, parentProject);
+            infobase = InfobaseResolver.resolve(project, parentProject, preferredInfobaseName);
         } catch (InfobaseResolver.ResolutionException e) {
             throw new InfobaseSyncException(e.getMessage(), e);
         }

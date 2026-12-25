@@ -46,7 +46,7 @@ public final class PublishCoordinator {
         ProjectSettings projectSettings = settings.getProjectSettings(projectName);
 
         List<String> blockers = new ArrayList<>();
-        InfobaseSyncInfo infobaseSync = infobaseSyncService.check(project);
+        InfobaseSyncInfo infobaseSync = infobaseSyncService.check(project, projectSettings.getInfobaseName());
         if (infobaseSync.isNotSynchronized()) {
             blockers.add(infobaseSync.notSynchronizedMessage());
         }

@@ -40,6 +40,7 @@ public class PublisherSettingsServiceTest {
         service.setApiUrl(PROJECT, SECRET_URL);
         service.setCfePath(PROJECT, "D:\\builds\\extension.cfe");
         service.setTestModule(PROJECT, "рсв_Тесты");
+        service.setInfobaseName(PROJECT, "УТ-trz");
         service.recordPublished(PROJECT, "1.0.13.0", 1_800_000_000_000L);
 
         PublisherSettingsService restarted = new PublisherSettingsService(
@@ -48,6 +49,7 @@ public class PublisherSettingsServiceTest {
         ProjectSettings restored = restarted.getProjectSettings(PROJECT);
         assertEquals("D:\\builds\\extension.cfe", restored.getCfePath());
         assertEquals("рсв_Тесты", restored.getTestModule());
+        assertEquals("УТ-trz", restored.getInfobaseName());
         LastPublished last = restored.getLastPublished();
         assertNotNull(last);
         assertEquals("1.0.13.0", last.getVersion());

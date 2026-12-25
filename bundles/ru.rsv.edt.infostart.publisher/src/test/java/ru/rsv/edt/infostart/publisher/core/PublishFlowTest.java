@@ -318,7 +318,7 @@ public class PublishFlowTest {
         assertEquals(0, gateway.calls.size());
 
         // Синхронизация снимает блокер, после чего публикация снова доступна.
-        services.infobaseSyncService().synchronize(info, null);
+        services.infobaseSyncService().synchronize(info, null, null);
         assertEquals(1, sync.syncCalls);
         assertTrue(services.coordinator().prepare(info).ready);
     }
@@ -560,12 +560,13 @@ public class PublishFlowTest {
         int syncCalls;
 
         @Override
-        public InfobaseSyncInfo check(ExtensionProjectInfo projectInfo) {
+        public InfobaseSyncInfo check(ExtensionProjectInfo projectInfo, String preferredInfobaseName) {
             return info;
         }
 
         @Override
-        public void synchronize(ExtensionProjectInfo projectInfo, IProgressMonitor monitor) {
+        public void synchronize(ExtensionProjectInfo projectInfo, String preferredInfobaseName,
+                IProgressMonitor monitor) {
             syncCalls++;
             info = InfobaseSyncInfo.synchronizedState(info.infobaseName, "EQUAL");
         }

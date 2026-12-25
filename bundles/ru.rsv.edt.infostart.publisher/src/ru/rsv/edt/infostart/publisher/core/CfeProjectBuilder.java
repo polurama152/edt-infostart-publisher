@@ -51,6 +51,17 @@ import ru.rsv.edt.infostart.publisher.InfostartPublisherPlugin;
  */
 public final class CfeProjectBuilder {
 
+    private final String preferredInfobaseName;
+
+    public CfeProjectBuilder() {
+        this(null);
+    }
+
+    /** @param preferredInfobaseName имя ИБ, выбранной в настройках проекта (null — автоопределение) */
+    public CfeProjectBuilder(String preferredInfobaseName) {
+        this.preferredInfobaseName = preferredInfobaseName;
+    }
+
     /** Результат успешной сборки. */
     public static final class BuildResult {
         public final Path destination;
@@ -142,7 +153,7 @@ public final class CfeProjectBuilder {
             IProject parentProject = findParentProject(project);
             InfobaseReference infobase;
             try {
-                infobase = InfobaseResolver.resolve(project, parentProject);
+                infobase = InfobaseResolver.resolve(project, parentProject, preferredInfobaseName);
             } catch (InfobaseResolver.ResolutionException e) {
                 throw new BuildException(e.getMessage(), e);
             }

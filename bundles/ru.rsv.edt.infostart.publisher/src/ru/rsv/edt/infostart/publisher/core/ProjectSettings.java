@@ -9,6 +9,7 @@ public final class ProjectSettings {
 
     private String cfePath;
     private String testModule;
+    private String infobaseName;
     private LastPublished lastPublished;
 
     public String getCfePath() {
@@ -27,6 +28,15 @@ public final class ProjectSettings {
         this.testModule = testModule;
     }
 
+    /** Имя выбранной пользователем ИБ из списка EDT; {@code null} — автоопределение по привязке. */
+    public String getInfobaseName() {
+        return infobaseName;
+    }
+
+    void setInfobaseNameValue(String infobaseName) {
+        this.infobaseName = infobaseName;
+    }
+
     public LastPublished getLastPublished() {
         return lastPublished == null ? null : lastPublished.copy();
     }
@@ -40,6 +50,7 @@ public final class ProjectSettings {
         ProjectSettings copy = new ProjectSettings();
         copy.cfePath = cfePath;
         copy.testModule = testModule;
+        copy.infobaseName = infobaseName;
         copy.lastPublished = lastPublished == null ? null : lastPublished.copy();
         return copy;
     }

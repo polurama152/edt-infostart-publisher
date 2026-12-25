@@ -8,21 +8,27 @@ import org.eclipse.core.runtime.IProgressMonitor;
  */
 public interface InfobaseSyncService {
 
-    /** Быстрая проверка состояния без запуска обновления. Никогда не бросает исключений. */
-    InfobaseSyncInfo check(ExtensionProjectInfo projectInfo);
+    /**
+     * Быстрая проверка состояния без запуска обновления. Никогда не бросает исключений.
+     *
+     * @param preferredInfobaseName имя ИБ, выбранной в настройках проекта ({@code null} — автоопределение)
+     */
+    InfobaseSyncInfo check(ExtensionProjectInfo projectInfo, String preferredInfobaseName);
 
     /** Обновляет ИБ из проекта. Если ИБ уже синхронизирована — ничего не делает. */
-    void synchronize(ExtensionProjectInfo projectInfo, IProgressMonitor monitor) throws InfobaseSyncException;
+    void synchronize(ExtensionProjectInfo projectInfo, String preferredInfobaseName, IProgressMonitor monitor)
+            throws InfobaseSyncException;
 
     /** Заглушка по умолчанию для юнит-тестов и сред без EDT-сервисов. */
     InfobaseSyncService UNKNOWN = new InfobaseSyncService() {
         @Override
-        public InfobaseSyncInfo check(ExtensionProjectInfo projectInfo) {
+        public InfobaseSyncInfo check(ExtensionProjectInfo projectInfo, String preferredInfobaseName) {
             return InfobaseSyncInfo.unknown("Проверка синхронизации ИБ недоступна.");
         }
 
         @Override
-        public void synchronize(ExtensionProjectInfo projectInfo, IProgressMonitor monitor)
+        public void synchronize(ExtensionProjectInfo projectInfo, String preferredInfobaseName,
+                IProgressMonitor monitor)
                 throws InfobaseSyncException {
             throw new InfobaseSyncException("Синхронизация ИБ недоступна в этой конфигурации.");
         }

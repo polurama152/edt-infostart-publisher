@@ -44,6 +44,14 @@ public final class PublisherSettingsService {
         projects.save(projectName, settings);
     }
 
+    /** Явный выбор ИБ из списка EDT; пустое значение — автоопределение по привязке проекта. */
+    public void setInfobaseName(String projectName, String infobaseName) {
+        ProjectSettings settings = load(projectName);
+        String name = infobaseName == null ? "" : infobaseName.trim();
+        settings.setInfobaseNameValue(name.isEmpty() ? null : name);
+        projects.save(projectName, settings);
+    }
+
     /**
      * Сохраняет API-ссылку единственной публикации. Сначала валидирует HTTPS-ссылку, затем
      * пишет её в защищённое хранилище. Пустое значение удаляет сохранённую ссылку.

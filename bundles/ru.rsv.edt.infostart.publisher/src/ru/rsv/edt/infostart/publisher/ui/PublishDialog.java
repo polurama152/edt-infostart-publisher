@@ -408,12 +408,13 @@ public final class PublishDialog extends TitleAreaDialog {
         automationStep = STEP_SYNC;
         automationMessage = "Синхронизация информационной базы из проекта…";
         refresh();
+        final String preferredInfobase = infobaseNameSetting();
         final org.eclipse.swt.widgets.Display display = getShell() == null ? null : getShell().getDisplay();
         Job job = new Job("Синхронизация ИБ Infostart Publisher") {
             @Override
             protected IStatus run(IProgressMonitor monitor) {
                 try {
-                    services.infobaseSyncService().synchronize(projectInfo, monitor);
+                    services.infobaseSyncService().synchronize(projectInfo, preferredInfobase, monitor);
                 } catch (Throwable t) {
                     if (display != null && !display.isDisposed()) {
                         display.asyncExec(() -> onSyncError(t));
@@ -502,6 +503,7 @@ public final class PublishDialog extends TitleAreaDialog {
             return;
         }
         String extension = null;
+        final String preferredInfobase = settings.getInfobaseName();
         if (!saveEditorsBeforeRun()) {
             return;
         }
@@ -518,7 +520,7 @@ public final class PublishDialog extends TitleAreaDialog {
             protected IStatus run(IProgressMonitor monitor) {
                 final YaxUnitSelfRunner.Result result;
                 try {
-                    result = new YaxUnitSelfRunner().run(projectInfo, extension, module, monitor);
+                    result = new YaxUnitSelfRunner().run(projectInfo, extension, module, preferredInfobase, monitor);
                 } catch (Throwable t) {
                     if (display != null && !display.isDisposed()) {
                         display.asyncExec(() -> onSelfTestError(t));
@@ -566,6 +568,7 @@ public final class PublishDialog extends TitleAreaDialog {
         automationStep = STEP_BUILD;
         automationMessage = "Выполняется сборка .cfe: " + destination.getFileName() + "…";
         refresh();
+        final String preferredInfobase = infobaseNameSetting();
         final org.eclipse.swt.widgets.Display display = getShell() == null ? null : getShell().getDisplay();
         Job job = new Job("Сборка .cfe Infostart Publisher") {
             @Override
@@ -573,7 +576,7 @@ public final class PublishDialog extends TitleAreaDialog {
                 CfeProjectBuilder.BuildResult result = null;
                 Throwable error = null;
                 try {
-                    result = new CfeProjectBuilder().build(projectInfo, destination, monitor);
+                    result = new CfeProjectBuilder(preferredInfobase).build(projectInfo, destination, monitor);
                 } catch (Throwable t) {
                     error = t;
                 }
@@ -680,6 +683,14 @@ public final class PublishDialog extends TitleAreaDialog {
 
     private static String safe(RuntimeException error) {
         return SecretRedactor.redact(error.getMessage() == null ? "" : error.getMessage());
+    }
+
+    private String infobaseNameSetting() {
+        try {
+            return services.settings().getProjectSettings(projectInfo.getProjectName()).getInfobaseName();
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** Реализация подтверждений и сообщений на SWT-диалогах. */

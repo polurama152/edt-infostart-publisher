@@ -3,6 +3,8 @@ package ru.rsv.edt.infostart.publisher.ui;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.IAdaptable;
@@ -10,6 +12,7 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.FileDialog;
@@ -21,6 +24,7 @@ import org.eclipse.ui.dialogs.PropertyPage;
 import ru.rsv.edt.infostart.publisher.InfostartPublisherPlugin;
 import ru.rsv.edt.infostart.publisher.PublisherServices;
 import ru.rsv.edt.infostart.publisher.core.ApiUrl;
+import ru.rsv.edt.infostart.publisher.core.InfobaseResolver;
 import ru.rsv.edt.infostart.publisher.core.ProjectSettings;
 import ru.rsv.edt.infostart.publisher.core.SecretRedactor;
 
@@ -31,6 +35,7 @@ import ru.rsv.edt.infostart.publisher.core.SecretRedactor;
 public final class ProjectSettingsPage extends PropertyPage {
 
     public static final String ID = "ru.rsv.edt.infostart.publisher.projectSettings";
+    private static final String INFOBASE_AUTO = "— автоматически (по привязке проекта) —";
 
     private IProject project;
     private PublisherServices services;
@@ -38,6 +43,7 @@ public final class ProjectSettingsPage extends PropertyPage {
     private Text apiText;
     private Text cfeText;
     private Text testModuleText;
+    private Combo infobaseCombo;
 
     @Override
     protected Control createContents(Composite parent) {
@@ -99,7 +105,7 @@ public final class ProjectSettingsPage extends PropertyPage {
 
         Label hint = new Label(group, SWT.WRAP);
         hint.setText("Ссылка хранится только в защищённом хранилище Eclipse (Secure Storage); "
-                + "в workspace preferences сохраняются лишь файл .cfe, тестовый модуль и последняя версия.");
+                + "в workspace preferences сохраняются лишь файл .cfe, тестовый модуль, выбранная ИБ и последняя версия.");
         GridData hintData = new GridData(SWT.FILL, SWT.TOP, true, false);
         hintData.horizontalSpan = 2;
         hintData.widthHint = 600;
@@ -118,6 +124,12 @@ public final class ProjectSettingsPage extends PropertyPage {
         testModuleText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         testModuleText.setToolTipText("Имя общего модуля с ИсполняемыеСценарии. Нужно только для кнопок "
                 + "«Прогнать YAxUnit» и «Собрать .cfe и проверить»; для публикации без тестов можно оставить пустым.");
+
+        createFieldLabel(group, "Информационная база:");
+        infobaseCombo = new Combo(group, SWT.DROP_DOWN | SWT.READ_ONLY);
+        infobaseCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        infobaseCombo.setToolTipText("Информационная база для сборки .cfe, запуска YAxUnit и синхронизации. "
+                + "«Автоматически» — по привязке проекта в EDT или единственная зарегистрированная ИБ.");
 
         createFieldLabel(group, "Готовый файл .cfe:");
         Composite cfeRow = new Composite(group, SWT.NONE);
@@ -151,6 +163,7 @@ public final class ProjectSettingsPage extends PropertyPage {
             ProjectSettings settings = services.settings().getProjectSettings(project.getName());
             testModuleText.setText(settings.getTestModule() == null ? "" : settings.getTestModule());
             cfeText.setText(settings.getCfePath() == null ? "" : settings.getCfePath());
+            populateInfobaseCombo(settings.getInfobaseName());
             try {
                 ApiUrl url = services.settings().getApiUrl(project.getName());
                 apiText.setText(url == null ? "" : url.toUri().toString());
@@ -161,6 +174,31 @@ public final class ProjectSettingsPage extends PropertyPage {
             }
         } catch (RuntimeException e) {
             setErrorMessage(safe(e));
+        }
+    }
+
+    private void populateInfobaseCombo(String selected) {
+        List<String> names = new ArrayList<>();
+        names.add(INFOBASE_AUTO);
+        try {
+            for (com._1c.g5.v8.dt.platform.services.model.InfobaseReference reference
+                    : InfobaseResolver.allInfobases()) {
+                String name = reference.getName();
+                if (name != null && !name.trim().isEmpty() && !names.contains(name)) {
+                    names.add(name);
+                }
+            }
+        } catch (Throwable ignored) {
+            // список ИБ недоступен — останется только «автоматически»
+        }
+        if (selected != null && !selected.trim().isEmpty() && !names.contains(selected)) {
+            names.add(selected);
+        }
+        infobaseCombo.setItems(names.toArray(new String[0]));
+        if (selected == null || selected.trim().isEmpty()) {
+            infobaseCombo.select(0);
+        } else {
+            infobaseCombo.setText(selected);
         }
     }
 
@@ -197,6 +235,8 @@ public final class ProjectSettingsPage extends PropertyPage {
             services.settings().setApiUrl(project.getName(), apiText.getText().trim());
             services.settings().setTestModule(project.getName(), testModuleText.getText().trim());
             services.settings().setCfePath(project.getName(), cfeText.getText().trim());
+            String infobase = infobaseCombo.getSelectionIndex() <= 0 ? "" : infobaseCombo.getText().trim();
+            services.settings().setInfobaseName(project.getName(), infobase);
             setErrorMessage(null);
             return true;
         } catch (RuntimeException e) {

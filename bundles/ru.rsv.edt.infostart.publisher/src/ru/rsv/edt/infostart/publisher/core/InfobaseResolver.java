@@ -44,8 +44,25 @@ public final class InfobaseResolver {
 
     public static InfobaseReference resolve(IProject extensionProject, IProject parentProject)
             throws ResolutionException {
+        return resolve(extensionProject, parentProject, null);
+    }
+
+    public static InfobaseReference resolve(IProject extensionProject, IProject parentProject,
+            String preferredInfobaseName) throws ResolutionException {
         if (extensionProject == null) {
             throw new ResolutionException("Проект расширения не передан.");
+        }
+        if (preferredInfobaseName != null && !preferredInfobaseName.trim().isEmpty()) {
+            String wanted = preferredInfobaseName.trim();
+            for (InfobaseReference reference : allInfobases()) {
+                String name = reference.getName();
+                if (name != null && name.equalsIgnoreCase(wanted)) {
+                    return reference;
+                }
+            }
+            throw new ResolutionException("Информационная база «" + wanted
+                    + "», выбранная в настройках проекта, не найдена среди зарегистрированных в EDT. "
+                    + "Откройте свойства проекта → Infostart Publisher и выберите базу заново.");
         }
         IInfobaseAssociationManager associations = service(IInfobaseAssociationManager.class);
         List<String> issues = new ArrayList<>();
@@ -77,11 +94,13 @@ public final class InfobaseResolver {
             }
             throw new ResolutionException("Проект «" + extensionProject.getName()
                     + "» не привязан к информационной базе, а в EDT зарегистрировано несколько: " + names
-                    + ". Привяжите нужную базу к проекту в EDT (Infobases → Associate...) и повторите операцию.");
+                    + ". Выберите нужную базу в свойствах проекта → Infostart Publisher (или привяжите её "
+                    + "к проекту в EDT) и повторите операцию.");
         }
         throw new ResolutionException("Не удалось определить информационную базу для проекта «"
                 + extensionProject.getName() + "»: проект не привязан к ИБ и в EDT нет зарегистрированных "
-                + "информационных баз. Привяжите базу к проекту в EDT и повторите операцию."
+                + "информационных баз. Привяжите базу к проекту в EDT или укажите её в свойствах проекта → "
+                + "Infostart Publisher."
                 + (issues.isEmpty() ? "" : " (" + String.join("; ", issues) + ")"));
     }
 
