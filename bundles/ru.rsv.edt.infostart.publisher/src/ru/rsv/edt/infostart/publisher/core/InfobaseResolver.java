@@ -51,6 +51,24 @@ public final class InfobaseResolver {
         return resolve(extensionProject, parentProject, null);
     }
 
+    /**
+     * Является ли переданная ИБ базой приложения автономного сервера (WST Server Application),
+     * привязанного к проекту. Такая база лежит в каталоге данных автономного сервера, и её нельзя
+     * открывать конфигуратором параллельно с работой сервера.
+     */
+    public static boolean isStandaloneServer(IProject extensionProject, IProject parentProject,
+            InfobaseReference infobase) {
+        if (infobase == null) {
+            return false;
+        }
+        String name = infobase.getName();
+        if (name == null || name.isEmpty()) {
+            return false;
+        }
+        InfobaseReference standalone = standaloneServerInfobase(extensionProject, parentProject, new ArrayList<>());
+        return standalone != null && name.equalsIgnoreCase(standalone.getName());
+    }
+
     public static InfobaseReference resolve(IProject extensionProject, IProject parentProject,
             String preferredInfobaseName) throws ResolutionException {
         if (extensionProject == null) {

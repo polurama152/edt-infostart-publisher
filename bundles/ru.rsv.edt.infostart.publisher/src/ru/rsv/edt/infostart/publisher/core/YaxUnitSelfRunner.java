@@ -170,8 +170,16 @@ public final class YaxUnitSelfRunner {
             } catch (InfobaseResolver.ResolutionException e) {
                 throw new SelfTestException(e.getMessage(), e);
             }
-            m.subTask("Проверка размещения расширения YAxUnit в информационной базе «" + infobase.getName() + "»");
-            ensureYaxUnitInstalled(project, infobase);
+            boolean standaloneServer = InfobaseResolver.isStandaloneServer(project, parentProject, infobase);
+            if (standaloneServer) {
+                // Базу автономного сервера держит сам сервер; конфигуратор (listConfigurationExtensions)
+                // открывает её эксклюзивно и блокирует последующий вход тонкого клиента по HTTP.
+                // Наличие YAXUNIT проверять не будем — тонкий клиент/YAxUnit сообщат, если расширения нет.
+                m.subTask("Запуск YAxUnit на автономном сервере «" + infobase.getName() + "»");
+            } else {
+                m.subTask("Проверка размещения расширения YAxUnit в информационной базе «" + infobase.getName() + "»");
+                ensureYaxUnitInstalled(project, infobase);
+            }
             m.subTask("Обновление информационной базы «" + infobase.getName() + "» из проекта");
             updateInfobase(project, infobase, m);
             if (m.isCanceled()) {
