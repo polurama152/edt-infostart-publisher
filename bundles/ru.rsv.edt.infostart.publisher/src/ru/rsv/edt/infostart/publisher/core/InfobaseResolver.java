@@ -174,15 +174,15 @@ public final class InfobaseResolver {
                 continue;
             }
             for (IModule module : modules) {
-                if (!(module instanceof StandaloneServerInfobase)) {
-                    continue;
-                }
-                StandaloneServerInfobase standalone = (StandaloneServerInfobase) module;
+                IProject moduleProject = null;
                 String projectName = null;
                 try {
-                    projectName = standalone.getProjectName();
-                    if (projectName == null && standalone.getProject() != null) {
-                        projectName = standalone.getProject().getName();
+                    moduleProject = module.getProject();
+                    if (moduleProject != null) {
+                        projectName = moduleProject.getName();
+                    }
+                    if (projectName == null && module instanceof StandaloneServerInfobase) {
+                        projectName = ((StandaloneServerInfobase) module).getProjectName();
                     }
                 } catch (Throwable ignored) {
                     // ниже проверим по имени проекта
@@ -194,7 +194,7 @@ public final class InfobaseResolver {
                 }
                 String name = null;
                 try {
-                    name = standalone.getName();
+                    name = module.getName();
                 } catch (Throwable ignored) {
                     // имя недоступно
                 }
