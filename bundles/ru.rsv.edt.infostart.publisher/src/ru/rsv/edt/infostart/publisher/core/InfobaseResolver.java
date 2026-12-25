@@ -6,7 +6,11 @@ import java.util.List;
 import java.util.Optional;
 
 import org.eclipse.core.resources.IProject;
+import org.eclipse.wst.server.core.IModule;
+import org.eclipse.wst.server.core.IServer;
 
+import com.e1c.g5.v8.dt.platform.standaloneserver.wst.core.IStandaloneServerService;
+import com.e1c.g5.v8.dt.platform.standaloneserver.wst.core.StandaloneServerInfobase;
 import com._1c.g5.v8.dt.platform.services.core.infobases.IInfobaseAssociation;
 import com._1c.g5.v8.dt.platform.services.core.infobases.IInfobaseAssociationManager;
 import com._1c.g5.v8.dt.platform.services.core.infobases.IInfobaseManager;
@@ -22,8 +26,8 @@ import ru.rsv.edt.infostart.publisher.InfostartPublisherPlugin;
  * Универсальный поиск информационной базы для проекта расширения.
  *
  * <p>Порядок: привязка самого расширения → привязка родительского проекта (default-база или
- * первая) → единственная зарегистрированная в EDT ИБ. Тип ИБ не ограничивается: поддерживаются
- * файловые, клиент-серверные и WEB (в т. ч. автономный сервер).</p>
+ * первая) → приложение автономного сервера (WST Server Application) → единственная зарегистрированная
+ * в EDT ИБ. Тип ИБ не ограничивается: поддерживаются файловые, клиент-серверные и WEB.</p>
  */
 public final class InfobaseResolver {
 
@@ -80,6 +84,11 @@ public final class InfobaseResolver {
             }
         }
 
+        InfobaseReference standalone = standaloneServerInfobase(extensionProject, parentProject, issues);
+        if (standalone != null) {
+            return standalone;
+        }
+
         List<InfobaseReference> all = allInfobases();
         if (all.size() == 1) {
             return all.get(0);
@@ -128,6 +137,77 @@ public final class InfobaseResolver {
             }
         } catch (Throwable t) {
             issues.add(project.getName() + ": " + describe(t));
+        }
+        return null;
+    }
+
+    /**
+     * ИБ приложения автономного сервера (WST Server Application), привязанного к проекту.
+     * Такое приложение не попадает в {@link IInfobaseAssociationManager}, но EDT хранит его
+     * как модуль WST-сервера с именем ИБ из списка {@link IInfobaseManager}.
+     */
+    private static InfobaseReference standaloneServerInfobase(IProject extensionProject, IProject parentProject,
+            List<String> issues) {
+        IStandaloneServerService standaloneService = service(IStandaloneServerService.class);
+        if (standaloneService == null) {
+            return null;
+        }
+        List<IServer> servers;
+        try {
+            servers = standaloneService.getServers();
+        } catch (Throwable t) {
+            issues.add("автономный сервер: " + describe(t));
+            return null;
+        }
+        if (servers == null) {
+            return null;
+        }
+        for (IServer server : servers) {
+            IModule[] modules;
+            try {
+                modules = server.getModules();
+            } catch (Throwable t) {
+                issues.add("автономный сервер " + server.getName() + ": " + describe(t));
+                continue;
+            }
+            if (modules == null) {
+                continue;
+            }
+            for (IModule module : modules) {
+                if (!(module instanceof StandaloneServerInfobase)) {
+                    continue;
+                }
+                StandaloneServerInfobase standalone = (StandaloneServerInfobase) module;
+                String projectName = null;
+                try {
+                    projectName = standalone.getProjectName();
+                    if (projectName == null && standalone.getProject() != null) {
+                        projectName = standalone.getProject().getName();
+                    }
+                } catch (Throwable ignored) {
+                    // ниже проверим по имени проекта
+                }
+                boolean matches = (extensionProject != null && extensionProject.getName().equals(projectName))
+                        || (parentProject != null && parentProject.getName().equals(projectName));
+                if (!matches) {
+                    continue;
+                }
+                String name = null;
+                try {
+                    name = standalone.getName();
+                } catch (Throwable ignored) {
+                    // имя недоступно
+                }
+                if (name == null || name.trim().isEmpty()) {
+                    continue;
+                }
+                for (InfobaseReference reference : allInfobases()) {
+                    if (name.equalsIgnoreCase(reference.getName())) {
+                        return reference;
+                    }
+                }
+                issues.add("автономный сервер «" + name + "»: в списке EDT нет ИБ с таким именем");
+            }
         }
         return null;
     }
