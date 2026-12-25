@@ -172,16 +172,17 @@ public final class YaxUnitSelfRunner {
             }
             boolean standaloneServer = InfobaseResolver.isStandaloneServer(project, parentProject, infobase);
             if (standaloneServer) {
-                // Базу автономного сервера держит сам сервер; конфигуратор (listConfigurationExtensions)
-                // открывает её эксклюзивно и блокирует последующий вход тонкого клиента по HTTP.
-                // Наличие YAXUNIT проверять не будем — тонкий клиент/YAxUnit сообщат, если расширения нет.
+                // Базу автономного сервера держит сам сервер; конфигуратор (listConfigurationExtensions
+                // и updateInfobase) открывает её эксклюзивно и блокирует последующий вход тонкого клиента
+                // по HTTP. Синхронизацию пользователь выполняет отдельно («Синхронизировать ИБ» /
+                // «Обновить приложения» EDT), а здесь только запускаем клиента по HTTP.
                 m.subTask("Запуск YAxUnit на автономном сервере «" + infobase.getName() + "»");
             } else {
                 m.subTask("Проверка размещения расширения YAxUnit в информационной базе «" + infobase.getName() + "»");
                 ensureYaxUnitInstalled(project, infobase);
+                m.subTask("Обновление информационной базы «" + infobase.getName() + "» из проекта");
+                updateInfobase(project, infobase, m);
             }
-            m.subTask("Обновление информационной базы «" + infobase.getName() + "» из проекта");
-            updateInfobase(project, infobase, m);
             if (m.isCanceled()) {
                 throw new SelfTestException("Прогон отменён.");
             }
