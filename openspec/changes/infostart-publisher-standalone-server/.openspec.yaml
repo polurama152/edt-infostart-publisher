@@ -1,0 +1,3 @@
+schema: spec-driven
+created: 2026-12-26
+goal: Сборка .cfe и прогон YAxUnit на стенде с автономным сервером (WST Server Application)
