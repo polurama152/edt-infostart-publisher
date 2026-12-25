@@ -75,7 +75,12 @@ public final class EdtInfobaseSyncService implements InfobaseSyncService {
             throw new InfobaseSyncException("Проект «" + projectInfo.getProjectName() + "» не открыт в workspace.");
         }
         IProject parentProject = findParentProject(project);
-        InfobaseReference infobase = findAssociatedInfobase(parentProject);
+        InfobaseReference infobase;
+        try {
+            infobase = InfobaseResolver.resolve(project, parentProject);
+        } catch (InfobaseResolver.ResolutionException e) {
+            throw new InfobaseSyncException(e.getMessage(), e);
+        }
         IInfobaseSynchronizationManager sync = requiredService(IInfobaseSynchronizationManager.class,
                 "сервис синхронизации информационных баз EDT");
         return new SyncContext(project, infobase, sync);
@@ -111,30 +116,6 @@ public final class EdtInfobaseSyncService implements InfobaseSyncService {
             throw new InfobaseSyncException("Не удалось определить родительский проект конфигурации.", e);
         }
         return project;
-    }
-
-    private InfobaseReference findAssociatedInfobase(IProject parentProject) throws InfobaseSyncException {
-        IInfobaseAssociationManager associations = requiredService(IInfobaseAssociationManager.class,
-                "менеджер привязки информационных баз к проектам EDT");
-        Optional<IInfobaseAssociation> association;
-        try {
-            association = associations.getAssociation(parentProject);
-        } catch (Throwable t) {
-            throw new InfobaseSyncException("Не удалось получить привязанную к проекту «" + parentProject.getName()
-                    + "» информационную базу: " + describe(t), t);
-        }
-        if (association != null && association.isPresent()) {
-            Collection<InfobaseReference> infobases = association.get().getInfobases();
-            if (infobases != null) {
-                for (InfobaseReference infobase : infobases) {
-                    if (infobase != null && infobase.getInfobaseType() != InfobaseType.WEB) {
-                        return infobase;
-                    }
-                }
-            }
-        }
-        throw new InfobaseSyncException("К родительскому проекту «" + parentProject.getName()
-                + "» не привязана файловая/клиент-серверная информационная база.");
     }
 
     private static <T> T requiredService(Class<T> type, String description) throws InfobaseSyncException {

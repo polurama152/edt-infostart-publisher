@@ -155,7 +155,12 @@ public final class YaxUnitSelfRunner {
         m.beginTask("Прогон YAxUnit", 100);
         try {
             IProject parentProject = findParentProject(project);
-            InfobaseReference infobase = findAssociatedInfobase(parentProject);
+            InfobaseReference infobase;
+            try {
+                infobase = InfobaseResolver.resolve(project, parentProject);
+            } catch (InfobaseResolver.ResolutionException e) {
+                throw new SelfTestException(e.getMessage(), e);
+            }
             m.subTask("Проверка размещения расширения YAxUnit в информационной базе «" + infobase.getName() + "»");
             ensureYaxUnitInstalled(project, infobase);
             m.subTask("Обновление информационной базы «" + infobase.getName() + "» из проекта");
@@ -418,30 +423,6 @@ public final class YaxUnitSelfRunner {
             throw new SelfTestException("Не удалось определить родительский проект конфигурации.", e);
         }
         return project;
-    }
-
-    private InfobaseReference findAssociatedInfobase(IProject parentProject) throws SelfTestException {
-        IInfobaseAssociationManager associations = requiredService(IInfobaseAssociationManager.class,
-                "менеджер привязки информационных баз к проектам EDT");
-        Optional<IInfobaseAssociation> association;
-        try {
-            association = associations.getAssociation(parentProject);
-        } catch (Throwable t) {
-            throw new SelfTestException("Не удалось получить привязанную к проекту «" + parentProject.getName()
-                    + "» информационную базу: " + describe(t), t);
-        }
-        if (association != null && association.isPresent()) {
-            Collection<InfobaseReference> infobases = association.get().getInfobases();
-            if (infobases != null) {
-                for (InfobaseReference infobase : infobases) {
-                    if (infobase != null && infobase.getInfobaseType() != InfobaseType.WEB) {
-                        return infobase;
-                    }
-                }
-            }
-        }
-        throw new SelfTestException("К родительскому проекту «" + parentProject.getName()
-                + "» не привязана файловая/клиент-серверная информационная база.");
     }
 
     private static <T> T requiredService(Class<T> type, String description) throws SelfTestException {

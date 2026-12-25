@@ -140,7 +140,12 @@ public final class CfeProjectBuilder {
         try {
             m.beginTask("Сборка .cfe из проекта «" + projectInfo.getProjectName() + "»", 100);
             IProject parentProject = findParentProject(project);
-            InfobaseReference infobase = findAssociatedInfobase(parentProject);
+            InfobaseReference infobase;
+            try {
+                infobase = InfobaseResolver.resolve(project, parentProject);
+            } catch (InfobaseResolver.ResolutionException e) {
+                throw new BuildException(e.getMessage(), e);
+            }
             String infobaseName = infobase.getName() == null ? "без имени" : infobase.getName();
 
             m.subTask("Проверка синхронизации информационной базы «" + infobaseName + "» с проектом");
@@ -225,28 +230,6 @@ public final class CfeProjectBuilder {
             throw new BuildException("Не удалось определить родительский проект конфигурации: " + describe(e), e);
         }
         return project;
-    }
-
-    private static InfobaseReference findAssociatedInfobase(IProject parentProject) throws BuildException {
-        IInfobaseAssociationManager associations = requiredService(IInfobaseAssociationManager.class,
-                "менеджер привязки информационных баз к проектам EDT");
-        Optional<IInfobaseAssociation> association;
-        try {
-            association = associations.getAssociation(parentProject);
-        } catch (Throwable t) {
-            throw new BuildException("Не удалось получить привязанную к проекту «" + parentProject.getName()
-                    + "» информационную базу: " + describe(t), t);
-        }
-        if (association != null && association.isPresent()) {
-            for (InfobaseReference infobase : association.get().getInfobases()) {
-                if (infobase != null && infobase.getInfobaseType() != InfobaseType.WEB) {
-                    return infobase;
-                }
-            }
-        }
-        throw new BuildException("К родительскому проекту «" + parentProject.getName()
-                + "» не привязана файловая/клиент-серверная информационная база. "
-                + "Привяжите базу в EDT (или запустите YAxUnit, чтобы EDT её использовал), затем повторите сборку .cfe.");
     }
 
     private static <T> T requiredService(Class<T> type, String description) throws BuildException {
