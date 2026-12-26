@@ -28,6 +28,8 @@ Require-Bundle: org.eclipse.ui,
  com._1c.g5.designer.ssh.client;bundle-version="[1.0.0,2.0.0)",
  com._1c.g5.wiring;bundle-version="[2.0.0,3.0.0)",
  org.eclipse.wst.server.core;bundle-version="[1.11.0,2.0.0)",
- com.e1c.g5.v8.dt.platform.standaloneserver.wst.core;bundle-version="[4.0.0,5.0.0)"
+ com.e1c.g5.v8.dt.platform.standaloneserver.wst.core;bundle-version="[4.0.0,5.0.0)",
+ com.e1c.g5.dt.applications;bundle-version="[7.0.0,8.0.0)",
+ com.e1c.g5.dt.applications.wst;bundle-version="[1.1.0,2.0.0)"
 Export-Package: ru.rsv.edt.infostart.publisher;version="1.0.0",
  ru.rsv.edt.infostart.publisher.core;version="1.0.0"

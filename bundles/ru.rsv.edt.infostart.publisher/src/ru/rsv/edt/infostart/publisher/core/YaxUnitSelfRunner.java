@@ -25,6 +25,12 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import com.e1c.g5.dt.applications.ApplicationException;
+import com.e1c.g5.dt.applications.ExecutionContext;
+import com.e1c.g5.dt.applications.IApplication;
+import com.e1c.g5.dt.applications.IApplicationManager;
+import com.e1c.g5.dt.applications.LifecycleState;
+import com.e1c.g5.dt.applications.wst.IServerApplication;
 import com._1c.g5.designer.ssh.client.operation.IDbStructureChange;
 import com._1c.g5.v8.dt.core.platform.IDependentProject;
 import com._1c.g5.v8.dt.core.platform.IV8Project;
@@ -173,9 +179,9 @@ public final class YaxUnitSelfRunner {
             boolean standaloneServer = InfobaseResolver.isStandaloneServer(project, parentProject, infobase);
             if (standaloneServer) {
                 // Базу автономного сервера держит сам сервер; конфигуратор (listConfigurationExtensions
-                // и updateInfobase) открывает её эксклюзивно и блокирует последующий вход тонкого клиента
-                // по HTTP. Синхронизацию пользователь выполняет отдельно («Синхронизировать ИБ» /
-                // «Обновить приложения» EDT), а здесь только запускаем клиента по HTTP.
+                // и updateInfobase) открывает её эксклюзивно и блокирует последующий вход тонкого клиента.
+                // Синхронизацию пользователь выполняет отдельно («Синхронизировать ИБ» /
+                // «Обновить приложения» EDT), а здесь запускаем уже существующее приложение сервера.
                 m.subTask("Запуск YAxUnit на автономном сервере «" + infobase.getName() + "»");
             } else {
                 m.subTask("Проверка размещения расширения YAxUnit в информационной базе «" + infobase.getName() + "»");
@@ -192,7 +198,12 @@ public final class YaxUnitSelfRunner {
             m.worked(5);
 
             m.subTask("Запуск 1С с YAxUnit");
-            Process process = launchClient(project, infobase, paramsFile);
+            Process process;
+            if (standaloneServer) {
+                process = launchStandaloneServerClient(project, parentProject, infobase, paramsFile, m);
+            } else {
+                process = launchClient(project, infobase, paramsFile);
+            }
             boolean finished;
             try {
                 finished = process.waitFor(timeoutMillis, TimeUnit.MILLISECONDS);
@@ -263,6 +274,49 @@ public final class YaxUnitSelfRunner {
         root.add("logging", logging);
 
         Files.write(paramsFile, root.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Запуск тонкого клиента через приложение автономного сервера, которое EDT уже держит.
+     * Не создаёт WEB-ИБ и не просит пользователя публиковать HTTP: EDT сам берёт адрес
+     * работающего сервера у {@code ServerApplication.*}.
+     */
+    private Process launchStandaloneServerClient(IProject project, IProject parentProject, InfobaseReference infobase,
+            Path paramsFile, IProgressMonitor monitor) throws SelfTestException {
+        IServerApplication application;
+        try {
+            application = InfobaseResolver.standaloneServerApplication(project, parentProject, infobase);
+        } catch (InfobaseResolver.ResolutionException e) {
+            throw new SelfTestException(e.getMessage(), e);
+        }
+        IApplicationManager applications = requiredService(IApplicationManager.class,
+                "менеджер приложений EDT");
+        try {
+            LifecycleState state = applications.getLifecycleState(application);
+            if (state == LifecycleState.STOPPED || state == LifecycleState.STOPPING
+                    || state == LifecycleState.ERROR) {
+                throw new SelfTestException("Автономный сервер «" + infobase.getName()
+                        + "» сейчас не запущен (состояние: " + state
+                        + "). Запустите его в EDT и повторите прогон YAxUnit.");
+            }
+            RuntimeExecutionArguments arguments = accessArguments(infobase);
+            arguments.setStartupOption("RunUnitTests=" + paramsFile.toAbsolutePath());
+            arguments.setDisableStartupMessages(true);
+            ExecutionContext context = new ExecutionContext();
+            context.setProperty(IApplication.CONTEXT_CLIENT_TYPE, IRuntimeComponentTypes.THIN_CLIENT);
+            context.setProperty(IApplication.CONTEXT_CLIENT_ARGUMENTS, arguments);
+            Optional<Process> started = applications.start(application, context, monitor);
+            if (started == null || started.isEmpty()) {
+                throw new SelfTestException("EDT не вернул процесс тонкого клиента для автономного сервера «"
+                        + infobase.getName() + "».");
+            }
+            return started.get();
+        } catch (SelfTestException e) {
+            throw e;
+        } catch (ApplicationException e) {
+            throw new SelfTestException("Не удалось запустить 1С на автономном сервере «"
+                    + infobase.getName() + "»: " + describe(e), e);
+        }
     }
 
     private Process launchClient(IProject project, InfobaseReference infobase, Path paramsFile)

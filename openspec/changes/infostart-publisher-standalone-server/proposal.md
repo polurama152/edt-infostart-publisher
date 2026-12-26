@@ -17,18 +17,22 @@
   сервера (WST-модуль → ИБ по имени) → единственная зарегистрированная ИБ EDT. Тип ИБ не ограничивается
   (FILE, SERVER, WEB).
 - Явный выбор «Информационная база» в свойствах проекта (переопределение автоопределения).
-- В `MANIFEST.MF`: зависимости `org.eclipse.wst.server.core` и
-  `com.e1c.g5.v8.dt.platform.standaloneserver.wst.core` `[4.0.0,5.0.0)`.
+- В `MANIFEST.MF`: зависимости `org.eclipse.wst.server.core`,
+  `com.e1c.g5.v8.dt.platform.standaloneserver.wst.core` `[4.0.0,5.0.0)`,
+  `com.e1c.g5.dt.applications` `[7.0.0,8.0.0)` и `com.e1c.g5.dt.applications.wst` `[1.1.0,2.0.0)`.
 - Сборка `.cfe` на автономном сервере через `IThickClientLauncher.exportCfFromInfobase` (designer-агент).
 - Для ИБ автономного сервера `YaxUnitSelfRunner` не вызывает конфигураторные операции перед запуском
   клиента: пропускает `listConfigurationExtensions` (проверка YAXUNIT) и `updateInfobase` (синхронизация).
+- Тонкий клиент YAxUnit на автономном сервере запускается через уже существующее приложение EDT
+  `ServerApplication.*` (`IApplicationManager.start`). Пользователь не публикует HTTP, не меняет
+  настройки сервера и не готовит WEB-ИБ. Обычные файловые и клиент-серверные ИБ по-прежнему
+  запускаются по исходной ссылке.
 
 ## Осталось (не выполнено)
 
-- Тонкий клиент YAxUnit по-прежнему запускается по файловой ссылке `File="…\.diagnostic-db\"`, из-за чего
-  EDT при подготовке приложения поднимает конфигуратор и клиент получает
-  «HTTP: Forbidden /e1cib/login — Ошибка разделенного доступа к 1Cv8.1CD». Нужно запускать клиента по
-  HTTP-адресу автономного сервера (см. design и tasks).
+- Живая проверка, что тонкий клиент, запущенный через приложение автономного сервера, проходит
+  `POST /e1cib/login` без «HTTP: Forbidden /e1cib/login — Ошибка разделенного доступа к 1Cv8.1CD»
+  (задача 4.4).
 
 ## Capabilities
 

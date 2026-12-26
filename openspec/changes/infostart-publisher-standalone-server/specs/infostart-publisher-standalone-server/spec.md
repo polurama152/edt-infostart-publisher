@@ -42,15 +42,22 @@ FILE, SERVER и WEB. Явно выбранная в настройках ИБ SH
 - **THEN** `ensureYaxUnitInstalled` не вызывается
 - **AND** `updateInfobase` не вызывается перед запуском клиента
 
-### Requirement: Запуск тонкого клиента YAxUnit по HTTP
+### Requirement: Запуск тонкого клиента YAxUnit через приложение автономного сервера
 
-Тонкий клиент YAxUnit на автономном сервере SHALL запускаться по HTTP-адресу автономного сервера, а не по
-файловой ссылке `File="…\.diagnostic-db\"`. Сейчас он запускается через
-`IThinClientLauncher.startClientByInfobaseReference` по файловой ссылке, из-за чего EDT поднимает
-конфигураторное соединение и клиент получает «Ошибка разделенного доступа».
+Тонкий клиент YAxUnit на автономном сервере SHALL запускаться через уже существующее приложение EDT
+`ServerApplication.*`. `YaxUnitSelfRunner` SHALL найти `IServerApplication` и вызвать
+`IApplicationManager.start` с тонким клиентом и параметром `RunUnitTests`. Запуск SHALL использовать
+уже работающий автономный сервер EDT. Для обычной файловой или клиент-серверной ИБ запуск SHALL
+оставаться по исходной ссылке. Параметры доступа SHALL браться из исходной зарегистрированной ИБ.
 
-#### Scenario: Запуск по HTTP-адресу
+#### Scenario: Запуск через приложение EDT
 
 - **WHEN** для автономного сервера запускается тонкий клиент с `RunUnitTests`
-- **THEN** используется WEB-ссылка на `http://<host>:<port>/` (адрес `IStandaloneServerService.getInfobaseUrl`)
+- **THEN** используется `IApplicationManager.start` для приложения `ServerApplication.*` уже запущенного сервера
+- **AND** запуск использует уже работающий автономный сервер EDT без публикации HTTP пользователем
 - **AND** тонкий клиент проходит `POST /e1cib/login` без «Ошибка разделенного доступа»
+
+#### Scenario: Обычная файловая или клиент-серверная ИБ
+
+- **WHEN** YAxUnit запускается для файловой или клиент-серверной ИБ, которая не является базой автономного сервера
+- **THEN** тонкий клиент стартует по исходной `InfobaseReference` через `startClientByInfobaseReference`
